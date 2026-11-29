@@ -33,6 +33,17 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       window.havloTrackingHost = /^(www\.)?heyhavlo\.com$/.test(location.hostname);
+      // The promo-code page (/assess/promo, Nov 2026) is for people we invite,
+      // not ad visitors: no Google or Meta tags on it, and none for that
+      // browser afterwards either (its report and dashboard), so Meta only
+      // learns from real ad traffic. The page sets the same flag
+      // (src/lib/consent.ts, markPromoVisitor).
+      try {
+        if (/^\/assess\/promo\/?$/.test(location.pathname)) localStorage.setItem('havlo_promo_visitor', '1');
+        if (localStorage.getItem('havlo_promo_visitor') === '1') window.havloTrackingHost = false;
+      } catch (e) {
+        if (/^\/assess\/promo\/?$/.test(location.pathname)) window.havloTrackingHost = false;
+      }
       window.havloSellPage = /^\/sell\/?$/.test(location.pathname);
       window.havloRmPage = /^\/rm\//.test(location.pathname);
       window.havloOfferPage = /^\/offer(\/|$)/.test(location.pathname);
@@ -65,7 +76,7 @@
         if (localStorage.getItem('havlo_cookie_consent') === 'granted') window.havloLoadGoogleTags();
       } catch (e) {}
     </script>
-    <!-- Meta Pixel Code (every page but /sell, /rm/... and /offer/...).
+    <!-- Meta Pixel Code (every page but /sell, /rm/..., /offer/... and /assess/promo).
          Only on heyhavlo.com itself (never a local or preview build, so test
          traffic stays out of the live data) and only once the visitor has
          accepted cookies (the banner, src/lib/consent.ts, calls
@@ -77,7 +88,8 @@
     <script>
       window.havloMetaHost = window.havloTrackingHost;
       window.havloMetaPath = function (path) {
-        return !/^\/sell\/?$/.test(path) && !/^\/rm\//.test(path) && !/^\/offer(\/|$)/.test(path);
+        return !/^\/sell\/?$/.test(path) && !/^\/rm\//.test(path) && !/^\/offer(\/|$)/.test(path)
+          && !/^\/assess\/promo\/?$/.test(path);
       };
       window.havloLoadMetaPixel = function () {
         if (!window.havloMetaHost || !window.havloMetaPath(location.pathname) || window.fbq) return;

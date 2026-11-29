@@ -63,7 +63,13 @@ logger = logging.getLogger(__name__)
 # "rm": copies of the Meta pages at /rm/seller and /rm/agent (Nov 2026).
 # "meta2" is the /offer/seller campaign page: the /sell page with a
 # limited-time £59 price (OFFER_PRICES) instead of £99.
-CHANNELS = ("meta", "google", "review", "sell", "rm", "meta2")
+# "promo" is /assess/promo (Nov 2026): /assess/seller's journey for the
+# people we give the promo code to, so they don't go through the ad page.
+# Nothing on it reaches Meta or Google (index.html, src/lib/consent.ts), and
+# those who don't finish get no follow-up emails or texts
+# (NO_FOLLOW_UP_SOURCES). The Trustpilot invitation still goes out after a
+# promo-code checkout (trustpilot_invites.py).
+CHANNELS = ("meta", "google", "review", "sell", "rm", "meta2", "promo")
 # Channels whose leads pay a lower, limited-time price, locked onto the lead
 # (unlock_price) so every later step, email and checkout charges it.
 OFFER_PRICES = {"meta2": 59.0}
@@ -71,7 +77,7 @@ OFFER_PRICES = {"meta2": 59.0}
 # locked onto the lead the same way. /assess/seller: £79 from Nov 19 2026, a
 # test of whether more sellers buy at £79 than at £99 (with the money-back
 # guarantee, seller count and sample page on its checkout).
-SELLER_PRICES = {"meta": 79.0}
+SELLER_PRICES = {"meta": 79.0, "promo": 79.0}
 
 
 def channel_price(channel: str, audience: str) -> float | None:
@@ -104,7 +110,7 @@ def channel_of(lead_source: str | None) -> str:
 
 
 CHANNEL_LABELS = {"meta": "Meta ad", "google": "Google ad", "review": "Analyst review", "sell": "Seller page",
-                  "rm": "Rightmove page", "meta2": "Meta2 offer page"}
+                  "rm": "Rightmove page", "meta2": "Meta2 offer page", "promo": "Promo page"}
 
 
 LEAD_SELLER = seller_source("meta")
@@ -114,6 +120,9 @@ SELLER_SOURCES = tuple(seller_source(c) for c in CHANNELS)
 AGENT_SOURCES = tuple(agent_source(c) for c in CHANNELS)
 AGENT_LISTING_SOURCES = tuple(agent_listing_source(c) for c in CHANNELS)
 NURTURED_LEAD_SOURCES = SELLER_SOURCES + AGENT_SOURCES
+# Invited customers (/assess/promo): no reminder emails or texts if they
+# don't finish.
+NO_FOLLOW_UP_SOURCES = (seller_source("promo"), agent_source("promo"))
 
 AUDIENCES = ("owner", "agent")
 

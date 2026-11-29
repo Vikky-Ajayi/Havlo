@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { markPromoVisitor } from '../../lib/consent';
 import { getProspectPreview, type AdsAudience, type AdsChannel } from './api';
 import { Footer, Header, Spinner, StaleProspectWizard, WizardStyles } from './StaleProspectWizard';
 
@@ -37,7 +38,33 @@ export const AdsAgentLanding = ({ channel = 'meta' }: { channel?: AdsChannel }) 
 // dashboard or an email), which /stale-listings/prospect/report is for
 // everyone else. The rest of their journey is /rm/next-steps and
 // /rm/dashboard/<token> (App.tsx).
-export const MetaAdsFunnel = () => <AdsFunnel channel="meta" base="/assess" />;
+// /assess/promo (Nov 2026) is /assess/seller's journey for the people we give
+// the promo code to (channel "promo", leads tagged promo_seller), so they
+// don't go through the page the ads use. Same £79 checkout and promo-code
+// box, but no Meta or Google tags for that browser (consent.ts,
+// markPromoVisitor), no reminder emails, and hidden from search engines. It
+// stays on its own address after payment.
+export const MetaAdsFunnel = () => {
+  const { page } = useParams();
+  return page === 'promo' ? <PromoSellerLanding /> : <AdsFunnel channel="meta" base="/assess" />;
+};
+
+const PromoSellerLanding = () => {
+  usePageMeta({
+    title: 'Why Hasn’t My Property Sold? | Listing Assessment | Havlo',
+    description:
+      'Paste your Rightmove or Zoopla link and see what could be holding back your property’s sale.',
+  });
+  useEffect(() => {
+    markPromoVisitor();
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex, nofollow';
+    document.head.appendChild(robots);
+    return () => robots.remove();
+  }, []);
+  return <StaleProspectWizard ads="owner" channel="promo" />;
+};
 export const RmAdsFunnel = () => <AdsFunnel channel="rm" base="/rm" />;
 
 const AdsFunnel = ({ channel, base }: { channel: AdsChannel; base: string }) => {

@@ -27,7 +27,7 @@ type Stats = {
   by_month: { month: string; assessments: number; poor_photos_pct: number | null; pricing_issue_pct: number | null; no_video_pct: number | null; paid: number }[];
 };
 
-const CHANNELS = ['', 'letter', 'meta', 'meta2', 'google', 'review', 'sell', 'rm', 'manual'];
+const CHANNELS = ['', 'letter', 'meta', 'meta2', 'promo', 'google', 'review', 'sell', 'rm', 'manual'];
 const TYPES = ['', 'detached', 'semi-detached', 'terraced', 'flat', 'bungalow', 'house', 'other'];
 const BANDS = ['', 'under £200k', '£200k–350k', '£350k–500k', '£500k–750k', '£750k–1m', '£1m–2m', '£2m+'];
 const DIST_TITLES: Record<string, string> = {

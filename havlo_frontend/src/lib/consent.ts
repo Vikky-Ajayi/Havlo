@@ -42,6 +42,22 @@ export function shouldAskConsent(_path?: string): boolean {
   return getConsent() === null && !!(window as MetaWindow).havloTrackingHost;
 }
 
+/** The promo-code page (/assess/promo): this browser belongs to someone we
+ * invited, not an ad visitor, so nothing from it goes to Meta or Google, on
+ * that page or later (index.html sets the same flag on a fresh load). For a
+ * visitor who arrives there from another page of the site without a reload. */
+export function markPromoVisitor() {
+  try {
+    window.localStorage.setItem('havlo_promo_visitor', '1');
+  } catch {
+    // Storage blocked: this page view only.
+  }
+  const w = window as MetaWindow;
+  w.havloTrackingHost = false;
+  w.havloMetaHost = false;
+  window.dispatchEvent(new Event('havlo-consent'));
+}
+
 export function setConsent(choice: ConsentChoice) {
   try {
     window.localStorage.setItem(KEY, choice);

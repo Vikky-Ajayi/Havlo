@@ -2009,7 +2009,7 @@ export const StaleProspectWizard = ({
   // The analyst-review funnel starts owners and agents on its Initial scan.
   const [showDetailsForm, setShowDetailsForm] = useState(review ? false : ads !== 'owner');
   const leadPixelName = ads
-    ? `${channel === 'review' ? 'Analyst Review' : channel === 'google' ? 'Google Ads' : channel === 'sell' ? 'Seller Page' : channel === 'rm' ? 'Rightmove Page' : channel === 'meta2' ? 'Meta2 Offer Page' : 'Meta Ads'} ${ads === 'agent' ? 'Agent' : 'Seller'} Listing Assessment`
+    ? `${channel === 'review' ? 'Analyst Review' : channel === 'google' ? 'Google Ads' : channel === 'sell' ? 'Seller Page' : channel === 'rm' ? 'Rightmove Page' : channel === 'meta2' ? 'Meta2 Offer Page' : channel === 'promo' ? 'Promo Page' : 'Meta Ads'} ${ads === 'agent' ? 'Agent' : 'Seller'} Listing Assessment`
     : undefined;
   // No Meta Pixel 'Lead' event on the Meta ads pages (/assess/...): the ads
   // agency sets up those events itself. The base pixel (PageView, in
@@ -2028,14 +2028,17 @@ export const StaleProspectWizard = ({
   const expert = journey === 'offer';
   // The "Recently assessed on Havlo" strip above the stats card: the /offer
   // page and the Meta ads seller page (/assess/seller).
-  const showRecentStrip = expert || (ads === 'owner' && channel === 'meta');
+  // The promo-code page (/assess/promo) is the same journey as /assess/seller
+  // without any tracking (AdsPages.tsx).
+  const promoPage = ads === 'owner' && channel === 'promo';
+  const showRecentStrip = expert || (ads === 'owner' && channel === 'meta') || promoPage;
   // /assess/seller's journey events for Meta (metaFunnel.ts; the marketing
   // team's tracking brief, Nov 2026).
   const metaFunnel = ads === 'owner' && channel === 'meta';
   // /assess/seller's checkout (£79, app/services/ads_funnel.SELLER_PRICES):
   // the money-back guarantee, listings-assessed count and a sample report page.
-  const reassureAtCheckout = ads === 'owner' && channel === 'meta';
-  const firesLeadPixel = !(ads && (channel === 'meta' || journey || sellPage));
+  const reassureAtCheckout = (ads === 'owner' && channel === 'meta') || promoPage;
+  const firesLeadPixel = !(ads && (channel === 'meta' || channel === 'promo' || journey || sellPage));
   // Where payment ends on the Meta pages and the campaign journeys.
   const adsCompletePath = ads && channel === 'meta' ? '/assess/complete' : journey ? `/${journey}/complete` : null;
   const fireLeadEvents = (data: ProspectPreview) => {

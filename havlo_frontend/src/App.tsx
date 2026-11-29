@@ -311,6 +311,7 @@ const EMBEDDED_COUNTRY_BADGE_PATHS = new Set([
   '/check',
   '/check/agent',
   '/assess/seller',
+  '/assess/promo',
   '/assess/agent',
   '/assess/complete',
   '/rm/seller',
@@ -450,6 +451,7 @@ export default function App() {
               <Route path="/custom-offers/complete" element={<CustomOffersComplete />} />
               <Route path="/custom-offers/status/:reference" element={<CustomOffersStatus />} />
               <Route path="/buy-abroad" element={<Navigate to="/buy-property-abroad" replace />} />
+              <Route path="/buyabroad" element={<Navigate to="/buy-property-abroad" replace />} />
               <Route path="/property-audit" element={<RelaunchAssessment />} />
               <Route path="/elite-property" element={<EliteProperty />} />
               <Route path="/buy-home" element={<BuyHome />} />

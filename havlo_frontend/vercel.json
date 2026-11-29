@@ -136,6 +136,11 @@
   ],
   "redirects": [
     {
+      "source": "/buyabroad",
+      "destination": "/buy-property-abroad",
+      "permanent": false
+    },
+    {
       "source": "/buyabroad/uk/listings",
       "destination": "/buyabroad/listings",
       "permanent": true
@@ -164,6 +169,17 @@
       "source": "/buyabroad/uk/favorites",
       "destination": "/buyabroad/favourites",
       "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assess/promo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }

@@ -51,6 +51,7 @@ from app.models.models import AdsNurtureEmail, AdsUrlReminderEmail, AdsUrlRemind
 from app.services import email_service
 from app.services import stale_prospect_service as sps
 from app.services.ads_funnel import (
+    NO_FOLLOW_UP_SOURCES,
     NURTURED_LEAD_SOURCES,
     _signed,
     channel_of,
@@ -79,6 +80,8 @@ LANDING_PATHS = {
     ("rm", "agent"): "/rm/agent",
     ("meta2", "owner"): "/offer/seller",
     ("meta2", "agent"): "/offer/seller",  # sellers only
+    ("promo", "owner"): "/assess/promo",
+    ("promo", "agent"): "/assess/promo",  # sellers only
 }
 
 
@@ -352,6 +355,8 @@ async def run_ads_nurture_cycle(only_prospect_id: UUID | None = None) -> dict:
                 # The analyst-review funnel's homeowners get the Stale
                 # Listings drip instead (stale_prospect_abandonment.py).
                 P.lead_source != "review_seller",
+                # Invited promo-code customers (/assess/promo) get none.
+                P.lead_source.notin_(NO_FOLLOW_UP_SOURCES),
                 P.contact_details_submitted_at.is_not(None),
                 P.contact_email.is_not(None),
                 P.payment_status != "completed",

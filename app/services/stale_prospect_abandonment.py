@@ -282,6 +282,11 @@ async def run_abandonment_sms_cycle() -> dict:
                 StaleListingProspect.marketing_opt_in.is_not(False),
                 StaleListingProspect.audience == "owner",  # owner wording; agents not yet
                 StaleListingProspect.contact_phone.is_not(None),
+                # Invited promo-code customers (/assess/promo) get no reminders.
+                or_(
+                    StaleListingProspect.lead_source.is_(None),
+                    StaleListingProspect.lead_source.notin_(ads_funnel.NO_FOLLOW_UP_SOURCES),
+                ),
             )
             .order_by(StaleListingProspect.contact_details_submitted_at.asc())
             .limit(_SMS_POLL_LIMIT)
