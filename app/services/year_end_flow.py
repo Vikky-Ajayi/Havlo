@@ -4,8 +4,9 @@ Wording word for word from the marketing team's two documents, in
 year_end_content/flow.json. The price itself is year_end_offer.py.
 
 Nothing goes out while LIVE is False, and no texts while TEXTS_LIVE is False.
-The emails went live on 3 December 2026, with email 1 brought forward from
-the 7th to that day; the texts are held.
+The emails went live on 3 December 2026: email 1 that day, emails 2-6 each
+one slot earlier (Mon/Wed/Fri), emails 7-12 on their original dates, as their
+wording is tied to them. The texts are held.
 
 Who: homeowners in the UK, once per person (their latest property), at least
 MIN_AGE after giving their details. Left out, for the person and not just the
