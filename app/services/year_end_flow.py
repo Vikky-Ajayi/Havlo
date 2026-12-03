@@ -3,7 +3,9 @@ sellers who gave their details for the free pre-assessment and haven't paid.
 Wording word for word from the marketing team's two documents, in
 year_end_content/flow.json. The price itself is year_end_offer.py.
 
-Nothing goes out while LIVE is False.
+Nothing goes out while LIVE is False, and no texts while TEXTS_LIVE is False.
+The emails went live on 3 December 2026, with email 1 brought forward from
+the 7th to that day; the texts are held.
 
 Who: homeowners in the UK, once per person (their latest property), at least
 MIN_AGE after giving their details. Left out, for the person and not just the
@@ -50,7 +52,8 @@ from app.services.year_end_offer import ENDS_AT, UK
 
 logger = logging.getLogger(__name__)
 
-LIVE = False
+LIVE = True
+TEXTS_LIVE = False
 
 CAMPAIGN = "year_end_29"
 FROM_NAME = "Dozie at Havlo"
@@ -253,7 +256,7 @@ async def run_year_end_cycle() -> dict[str, Any]:
     if not LIVE:
         return {"live": False, "sent": 0}
     now = datetime.now(timezone.utc)
-    due = due_now(now)
+    due = [d for d in due_now(now) if d[0] == "email" or TEXTS_LIVE]
     if not due:
         return {"due": [], "sent": 0}
     async with AsyncSessionLocal() as db:

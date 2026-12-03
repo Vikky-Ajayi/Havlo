@@ -31,7 +31,7 @@ def _array_as_text(_type, _compiler, **_kw):
 sqlite3.register_adapter(list, json.dumps)
 
 UK = year_end_offer.UK
-EMAIL_1 = datetime(2026, 12, 7, 10, 2, tzinfo=UK)
+EMAIL_1 = datetime(2026, 12, 3, 10, 2, tzinfo=UK)
 TEXT_1 = datetime(2026, 12, 10, 11, 2, tzinfo=UK)
 
 
@@ -83,7 +83,7 @@ class WhenTest(unittest.TestCase):
     def test_schedule(self):
         c = flow.content()
         self.assertEqual([e["date"][5:] for e in c["emails"]],
-                         ["12-07", "12-09", "12-11", "12-14", "12-16", "12-18", "12-21", "12-22", "12-23", "12-27",
+                         ["12-03", "12-09", "12-11", "12-14", "12-16", "12-18", "12-21", "12-22", "12-23", "12-27",
                           "12-29", "12-31"])
         self.assertEqual([(t["date"][5:], t["time"]) for t in c["texts"]],
                          [("12-10", "11:00"), ("12-17", "11:00"), ("12-22", "16:00"), ("12-31", "12:00")])
@@ -261,8 +261,15 @@ class CycleTest(unittest.TestCase):
 
     def test_text(self):
         self.now = TEXT_1
-        self.run_cycle()
+        with mock.patch.object(flow, "TEXTS_LIVE", True):
+            self.run_cycle()
         self.assertEqual(self.sent, ["+447911121111"])
+
+    def test_no_texts_while_they_are_held(self):
+        self.now = TEXT_1
+        with mock.patch.object(flow, "TEXTS_LIVE", False):
+            self.run_cycle()
+        self.assertEqual((self.sent, self.rows(YearEndSend)), ([], []))
 
     def test_nothing_while_not_live(self):
         with mock.patch.object(flow, "LIVE", False):
