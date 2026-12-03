@@ -312,6 +312,7 @@ const EMBEDDED_COUNTRY_BADGE_PATHS = new Set([
   '/check/agent',
   '/assess/seller',
   '/assess/promo',
+  '/assess/campaign',
   '/assess/agent',
   '/assess/complete',
   '/rm/seller',

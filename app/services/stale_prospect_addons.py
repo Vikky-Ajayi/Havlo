@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.models.models import StaleListingProspect, StaleProspectAddonOrder
-from app.services import email_service, sumup_service
+from app.services import email_service, meta_capi, sumup_service
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ def serialize_order(order: StaleProspectAddonOrder, prospect: StaleListingProspe
         "count_as_sale": attribution.order_counts_as_sale(order, prospect),
         # An /assess/seller lead's order: the page sends Meta its AddOnPurchase
         # (the server sends the same, app/services/meta_capi.py).
-        "meta_funnel": getattr(prospect, "lead_source", None) == "meta_seller",
+        "meta_funnel": getattr(prospect, "lead_source", None) in meta_capi.LEAD_SOURCES,
     }
 
 

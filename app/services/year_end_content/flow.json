@@ -1,0 +1,478 @@
+{
+ "emails": [
+  {
+   "stage": 1,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "A little while ago you ran {{property_address}} through the Havlo pre-assessment. You saw the first signals. You didn't see the full picture."
+    },
+    {
+     "kind": "p",
+     "text": "That full picture is the part that matters. The pre-assessment tells you something may be holding your listing back. The full report tells you what it is and what to do about it."
+    },
+    {
+     "kind": "p",
+     "text": "So we've made it easier to get. Until 31 December, the full Havlo property report is £29, down from £49."
+    },
+    {
+     "kind": "p",
+     "text": "For £29 you get:"
+    },
+    {
+     "kind": "bullet",
+     "text": "Your listing checked against 300+ data points using the Havlo Index, our in-house method"
+    },
+    {
+     "kind": "bullet",
+     "text": "The specific reasons buyers may be scrolling past, in plain English"
+    },
+    {
+     "kind": "bullet",
+     "text": "A ranked list of changes, starting with the ones most likely to make a difference"
+    },
+    {
+     "kind": "bullet",
+     "text": "A review by our team, not just a machine"
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "The year is nearly over. If you're selling, go into January knowing what to fix, not guessing."
+    },
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "Your property review is still waiting, {{first_name}}",
+   "preview": "The full report is now £29 until the end of the year.",
+   "button": "Get my full report for £29",
+   "date": "2026-12-07"
+  },
+  {
+   "stage": 2,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "A few sellers have asked what the full report actually looks like. Fair question. Here it is, section by section."
+    },
+    {
+     "kind": "bullet",
+     "text": "Price position. Where your asking price sits against similar homes nearby, and what else buyers in your price band are seeing."
+    },
+    {
+     "kind": "bullet",
+     "text": "First impression. Your lead photo, photo order, floorplan and description, checked against what gets clicks."
+    },
+    {
+     "kind": "bullet",
+     "text": "Listing health. How long you've been listed, any reductions, and how that looks to a buyer scrolling past."
+    },
+    {
+     "kind": "bullet",
+     "text": "Your action plan. The changes to make, in order. What to fix first, what to leave alone."
+    },
+    {
+     "kind": "p",
+     "text": "It's the kind of honest, outside view most sellers never get. Your agent sees your listing every day. We look at it the way a buyer does."
+    },
+    {
+     "kind": "p",
+     "text": "The report is £29 until 31 December. From 1 January it goes back to £49."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "What's actually inside a Havlo report",
+   "preview": "No fluff. Here's exactly what you get for £29.",
+   "button": "See what's holding my property back",
+   "date": "2026-12-09"
+  },
+  {
+   "stage": 3,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "When a property isn't moving, most sellers hear the same answers. \"The market's slow.\" \"It's the time of year.\" \"Give it a few more weeks.\""
+    },
+    {
+     "kind": "p",
+     "text": "Sometimes that's true. But often the reason is specific, and fixable:"
+    },
+    {
+     "kind": "bullet",
+     "text": "A price £5,000 above a common search limit, so half your buyers never see it"
+    },
+    {
+     "kind": "bullet",
+     "text": "A first photo of the front door instead of the room people actually care about"
+    },
+    {
+     "kind": "bullet",
+     "text": "A description that hides the best feature in paragraph four"
+    },
+    {
+     "kind": "p",
+     "text": "You can't fix what you can't see. That's what the full Havlo report is for. It tells you which of these, if any, applies to {{property_address}}, and what to do next."
+    },
+    {
+     "kind": "p",
+     "text": "One thing to be clear on: we don't sell your home and we can't promise a sale. We tell you what's working against you, so you and your agent can change it."
+    },
+    {
+     "kind": "p",
+     "text": "£29 until 31 December (normally £49)."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Have a good weekend,"
+    },
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "The question every seller asks",
+   "preview": "\"Why isn't anyone booking a viewing?\"",
+   "button": "Get my report",
+   "date": "2026-12-11"
+  },
+  {
+   "stage": 4,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Every extra month on the market costs something. Mortgage payments. Bills on a home you want to leave. Plans on hold."
+    },
+    {
+     "kind": "p",
+     "text": "There's a quieter cost too. The longer a listing sits, the more buyers wonder what's wrong with it. That's usually when the pressure to cut the price starts. And a reduction made in a hurry is often bigger than it needed to be."
+    },
+    {
+     "kind": "p",
+     "text": "Compare that with £29."
+    },
+    {
+     "kind": "p",
+     "text": "For £29 you find out whether price is really the problem, or whether it's something cheaper to fix first, like your photos, your description or how the listing is set up. One avoided price cut pays for the report many times over."
+    },
+    {
+     "kind": "p",
+     "text": "The report is £29 until 31 December, then back to £49."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "What waiting is costing you",
+   "preview": "£29 is less than most sellers lose in a week.",
+   "button": "Find out what's really going on",
+   "date": "2026-12-14"
+  },
+  {
+   "stage": 5,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "We hear this a lot. Your agent may well be right that spring brings more buyers."
+    },
+    {
+     "kind": "p",
+     "text": "But here's the thing. If nothing changes, those spring buyers will see the exact listing that isn't working now. Same price position. Same photos. Same description."
+    },
+    {
+     "kind": "p",
+     "text": "The Havlo report isn't a replacement for your agent. It's an independent second opinion. You can take it to them and say, \"Here's what the data says. Can we change these three things?\""
+    },
+    {
+     "kind": "p",
+     "text": "Good agents welcome that. And if you do it now, your listing is fixed before the spring buyers arrive, not after."
+    },
+    {
+     "kind": "p",
+     "text": "£29 until 31 December (normally £49)."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "\"My agent says just wait for spring\"",
+   "preview": "Maybe. But spring buyers will see the same listing.",
+   "button": "Get my second opinion",
+   "date": "2026-12-16"
+  },
+  {
+   "stage": 6,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "There are two weeks left of 2026."
+    },
+    {
+     "kind": "p",
+     "text": "For a lot of sellers, this is when it sinks in. The home that was meant to be sold this year is still on the market. And January is coming with the same question: what do we do now?"
+    },
+    {
+     "kind": "p",
+     "text": "You don't have to go into the new year with that uncertainty."
+    },
+    {
+     "kind": "p",
+     "text": "The full Havlo report on {{property_address}} gives you a clear, ranked plan. What to change, what to keep, and where to start. You can read it over Christmas and start the new year knowing your next move."
+    },
+    {
+     "kind": "p",
+     "text": "The £29 price ends at midnight on 31 December. On 1 January it's £49 again."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Have a good weekend,"
+    },
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "Don't carry this into 2027",
+   "preview": "Two weeks left of 2026. Start the new year with a plan.",
+   "button": "Start 2027 with a plan",
+   "date": "2026-12-18"
+  },
+  {
+   "stage": 7,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "The next two weeks are the quietest of the year for viewings. Most sellers see that as dead time."
+    },
+    {
+     "kind": "p",
+     "text": "We see it differently. It's the one window where you can fix your listing without missing buyers. New photos, a sharper description, a rethink on price. Get it done now, and it's live and ready when people start looking again."
+    },
+    {
+     "kind": "p",
+     "text": "But you need to know what to fix first. That's the full Havlo report: a ranked plan for {{property_address}}, checked against 300+ data points."
+    },
+    {
+     "kind": "p",
+     "text": "£29 until 31 December. £49 after that."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "Use the Christmas quiet",
+   "preview": "Fewer viewings this week. The perfect time to fix your listing.",
+   "button": "Get my plan before the new year",
+   "date": "2026-12-21"
+  },
+  {
+   "stage": 8,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Boxing Day and early January are traditionally some of the busiest days of the year for people browsing homes. New year, new plans, and plenty of time on the sofa to scroll."
+    },
+    {
+     "kind": "p",
+     "text": "Those buyers will make up their minds about {{property_address}} in a few seconds, from a price, a photo and a headline."
+    },
+    {
+     "kind": "p",
+     "text": "The question is whether your listing gives them a reason to click, or a reason to keep scrolling. The full Havlo report shows you which, and what to change before the rush."
+    },
+    {
+     "kind": "p",
+     "text": "£29 for 9 more days. Then it's back to £49."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "January is when buyers come back",
+   "preview": "Will your listing be ready for them?",
+   "button": "Get ready for January",
+   "date": "2026-12-22"
+  },
+  {
+   "stage": 9,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Before everyone switches off for Christmas, here's a quick recap."
+    },
+    {
+     "kind": "bullet",
+     "text": "What it is: a full review of {{property_address}} using the Havlo Index, our in-house method covering 300+ data points"
+    },
+    {
+     "kind": "bullet",
+     "text": "What you get: the reasons your listing may not be getting viewings or offers, plus a ranked list of fixes"
+    },
+    {
+     "kind": "bullet",
+     "text": "Who checks it: our team, not just software"
+    },
+    {
+     "kind": "bullet",
+     "text": "What it costs: £29 until 31 December. £49 from 1 January"
+    },
+    {
+     "kind": "p",
+     "text": "You've already done the first step with the pre-assessment. This is the part that tells you what to do about it."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Wishing you and your family a happy Christmas,"
+    },
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "8 days left at £29",
+   "preview": "A quick recap before Christmas.",
+   "button": "Get my full report for £29",
+   "date": "2026-12-23"
+  },
+  {
+   "stage": 10,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "I hope you had a good Christmas."
+    },
+    {
+     "kind": "p",
+     "text": "This is the week most of us think about what's next. If selling {{property_address}} is still on your list for 2027, there's one question worth answering before the year closes: why hasn't it sold yet?"
+    },
+    {
+     "kind": "p",
+     "text": "Not a guess. A real answer, based on your listing, your price and your local market."
+    },
+    {
+     "kind": "p",
+     "text": "That's what the full Havlo report gives you, along with a clear plan for what to change first. It's £29 until Thursday. After that it's £49."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "Before the year closes",
+   "preview": "If selling is on your list for 2027, start here.",
+   "button": "Get my answer for £29",
+   "date": "2026-12-27"
+  },
+  {
+   "stage": 11,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "A short one. The £29 price on the full Havlo report ends at midnight on Thursday 31 December."
+    },
+    {
+     "kind": "p",
+     "text": "From 1 January it's £49."
+    },
+    {
+     "kind": "p",
+     "text": "If you're planning to sell in the new year, this is the cheapest you'll ever get a clear answer on what's holding {{property_address}} back, and what to do about it."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "3 days left: £29 ends Thursday",
+   "preview": "The price goes back to £49 on 1 January.",
+   "button": "Lock in £29 now",
+   "date": "2026-12-29"
+  },
+  {
+   "stage": 12,
+   "blocks": [
+    {
+     "kind": "p",
+     "text": "Today is the last day to get your full Havlo report for £29. At midnight it goes back to £49."
+    },
+    {
+     "kind": "p",
+     "text": "This is the last email I'll send about this offer."
+    },
+    {
+     "kind": "p",
+     "text": "You started this a while ago with the pre-assessment. Tonight is your chance to finish it, and go into 2027 knowing exactly where your listing stands and what to do next."
+    }
+   ],
+   "after": [
+    {
+     "kind": "p",
+     "text": "Happy new year when it comes,"
+    },
+    {
+     "kind": "p",
+     "text": "Dozie"
+    }
+   ],
+   "subject": "Last day. £29 ends at midnight",
+   "preview": "After tonight, the full report is £49.",
+   "button": "Get my report before midnight",
+   "date": "2026-12-31"
+  }
+ ],
+ "texts": [
+  {
+   "stage": 1,
+   "date": "2026-12-10",
+   "time": "11:00",
+   "text": "Hi {{first_name}}, it's Dozie at Havlo. Your full property report is £29 (was £49) until 31 Dec. See why it isn't selling: {{short_link}} STOP to opt out"
+  },
+  {
+   "stage": 2,
+   "date": "2026-12-17",
+   "time": "11:00",
+   "text": "{{first_name}}, don't start 2027 unsure why your home hasn't sold. Your Havlo report is £29 until 31 Dec, then £49: {{short_link}} STOP to opt out"
+  },
+  {
+   "stage": 3,
+   "date": "2026-12-22",
+   "time": "16:00",
+   "text": "Havlo: buyers come back from Boxing Day. Fix your listing before they do. Your full report is £29 for 9 more days: {{short_link}} STOP to opt out"
+  },
+  {
+   "stage": 4,
+   "date": "2026-12-31",
+   "time": "12:00",
+   "text": "Last day, {{first_name}}. Your Havlo report is £29 until midnight, then £49. Start 2027 knowing your next move: {{short_link}} STOP to opt out"
+  }
+ ]
+}

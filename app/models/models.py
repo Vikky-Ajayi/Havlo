@@ -657,6 +657,8 @@ class StaleListingProspect(Base):
     # £49 (migration 20261104_0038 wrote it here). NULL = today's price,
     # stale_prospect_service.UNLOCK_PRICE. Read it via unlock_price_for().
     unlock_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # When they were first sent the £29 year-end offer (year_end_offer.py).
+    year_end_offer_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # Where they came from (app/services/attribution.py): the UTM tags of the
     # visit that submitted the property (lead) and of the visit that started
     # the checkout (purchase), each {"first": {...}, "last": {...}} touch.
@@ -864,6 +866,25 @@ class AdsNurtureEmail(Base):
     )
     flow: Mapped[str] = mapped_column(String(20), nullable=False)
     stage: Mapped[int] = mapped_column(Integer, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class YearEndSend(Base):
+    """One email or text of the £29 year-end flow (app/services/
+    year_end_flow.py). contact_hash is the sha256 of the email address or
+    phone number, so a person with two properties gets each message once."""
+    __tablename__ = "year_end_sends"
+    __table_args__ = (
+        UniqueConstraint("channel", "stage", "contact_hash", name="uq_year_end_sends_channel_stage_contact"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    prospect_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stale_listing_prospects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)
+    stage: Mapped[int] = mapped_column(Integer, nullable=False)
+    contact_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

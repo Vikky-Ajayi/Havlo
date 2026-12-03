@@ -52,6 +52,10 @@ export function markPromoVisitor() {
   } catch {
     // Storage blocked: this page view only.
   }
+  stopTracking();
+}
+
+function stopTracking() {
   const w = window as MetaWindow;
   w.havloTrackingHost = false;
   w.havloMetaHost = false;

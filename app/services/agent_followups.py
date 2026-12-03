@@ -29,7 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from app.config import get_settings
 from app.db.database import AsyncSessionLocal
 from app.models.models import StaleAgentAccount, StaleAgentFollowup, StaleListingProspect
-from app.services import agent_campaign, email_service, twilio_service
+from app.services import agent_campaign, email_service, follow_up_pause, twilio_service
 from app.services.stale_prospect_abandonment import _within_sms_send_window
 from app.services.stale_prospect_service import unlock_price_for, unsubscribe_token
 
@@ -154,14 +154,14 @@ async def run_agent_followup_cycle() -> dict:
             if created_at and (key not in last_sent or created_at > last_sent[key]):
                 last_sent[key] = created_at
 
-    sms_window = sms_enabled() and _within_sms_send_window(now)
+    sms_window = not follow_up_pause.UNPAID_TEXTS_PAUSED and sms_enabled() and _within_sms_send_window(now)
     due: list[tuple[StaleAgentAccount, str, int]] = []
     for account in accounts:
         if account.id in purchased:
             continue
         elapsed = now - account.contact_details_submitted_at
         channels = []
-        if account.unsubscribed_at is None:
+        if account.unsubscribed_at is None and not follow_up_pause.UNPAID_EMAILS_PAUSED:
             channels.append(("email", EMAIL_STAGES))
         if account.sms_unsubscribed_at is None and account.contact_phone and sms_window:
             channels.append(("sms", SMS_STAGES))

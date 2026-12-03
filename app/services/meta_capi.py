@@ -53,9 +53,11 @@ from app.services import attribution
 
 logger = logging.getLogger(__name__)
 
-# The /assess/seller page's leads (ads_funnel.seller_source("meta")): the
-# journey events. Purchase goes for every page's paid reports.
-LEAD_SOURCE = "meta_seller"
+# The leads that get the journey events: /assess/seller's
+# (ads_funnel.seller_source("meta")) and /assess/campaign's, the £29 year-end
+# page, tracked the same way (Dec 2026). Purchase goes for every page's paid
+# reports.
+LEAD_SOURCES = frozenset({"meta_seller", "campaign_seller"})
 # Sent from the browser through POST /stale-listings/meta/event.
 BROWSER_EVENTS = {"PropertyFound", "ListingLinkError", "AssessmentStarted", "Lead", "InitiateCheckout",
                   "AddPaymentInfo"}
@@ -252,7 +254,7 @@ async def send_purchase(prospect_id: Any) -> bool:
 
 
 async def send_addon_purchase(order_id: Any) -> bool:
-    """AddOnPurchase for a paid add-on order from an /assess/seller lead, once."""
+    """AddOnPurchase for a paid add-on order, once."""
     async with AsyncSessionLocal() as db:
         order = await db.get(StaleProspectAddonOrder, _uuid(order_id))
         if order is None or order.meta_sent_at is not None:

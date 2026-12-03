@@ -169,7 +169,8 @@ class ServerEventTests(unittest.TestCase):
                     setattr(p, k, v)
                 await db.commit()
                 return p.id
-        pid = asyncio.run(pay(payment_status="completed", payment_method="card", unlocked_at=datetime.now(timezone.utc)))
+        pid = asyncio.run(pay(payment_status="completed", payment_method="card",
+                         unlocked_at=datetime(2026, 12, 1, 12, tzinfo=timezone.utc)))  # before the £29 price
         self.sent.clear()
         self.assertTrue(asyncio.run(meta_capi.send_purchase(str(pid))))
         self.assertFalse(asyncio.run(meta_capi.send_purchase(str(pid))))  # once

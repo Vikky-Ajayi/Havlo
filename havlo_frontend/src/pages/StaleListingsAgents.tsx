@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { reportPrice } from '../lib/yearEnd';
 import { StaleListingsBrandLogo } from '../components/shared/StaleListingsLogo';
 import { PropertyCodeForm } from '../components/shared/PropertyCodeForm';
 import { Footer } from '../components/shared/Footer';
@@ -1780,10 +1781,10 @@ export function StaleListingsAgents() {
         <section className="sla-dark" id="pricing">
           <div className="sla-shell sla-pricing">
             <h2>Simple, per-listing pricing.</h2>
-            <p>£99 for each property assessment, with no subscription. Reviewing listings every month? Ask about agency pricing.</p>
+            <p>£{reportPrice(99)} for each property assessment, with no subscription. Reviewing listings every month? Ask about agency pricing.</p>
             <div className="sla-plan-grid">
               <PlanCard
-                price="£99"
+                price={`£${reportPrice(99)}`}
                 title="Listing Recovery Assessment"
                 subtitle="For individual stale listings."
                 features={['Full Listing Recovery Report', 'Pricing review', 'Photography review', 'Listing copy review', 'Competitive analysis', 'Recovery recommendations']}

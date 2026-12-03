@@ -102,7 +102,7 @@ from app.services import us_stale_discovery, zillow_scraper
 from app.services.listing_scraper import detect_listing_platform, scrape_single_listing
 from app.services.product_access import decode_stale_review_session
 from app.services import agent_campaign, agent_report, agent_report_pdf, listing_monitor, land_registry
-from app.services import ads_funnel, ads_nurture, analyst_review, attribution, funnel_paths, report_owner_figures, report_v2_pdf
+from app.services import ads_funnel, ads_nurture, analyst_review, attribution, funnel_paths, report_owner_figures, report_v2_pdf, year_end_offer
 from app.services.stale_prospect_service import (
     address_with_full_postcode,
     cached_sold_comparables,
@@ -170,7 +170,8 @@ SL_PACKAGES: dict[str, dict] = {
 
 def _stale_prospect_checkout_amount(prospect: StaleListingProspect) -> float:
     """Full-report checkout price for a prospect: £99, or the £49 locked in
-    for leads already in the funnel when the price rose. See
+    for leads already in the funnel when the price rose (£29 during the
+    year-end offer). See
     unlock_price_for, which this delegates to.
     """
     return unlock_price_for(prospect)
@@ -450,6 +451,8 @@ async def submit_stale_listing(
         raise HTTPException(status_code=400, detail="The free trial assessment is no longer offered.")
 
     amount = float(package_info["amount"])
+    if payload.package in {"property_sale_assessment", "listing_recovery_assessment"}:
+        amount = year_end_offer.today(amount)  # the full report's price, £29 until 31 Dec 2026
     currency = str(package_info["currency"])
     package_name = str(package_info["name"])
 
@@ -955,7 +958,8 @@ async def send_meta_event(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    """The server copy of a browser tracking event on /assess/seller, for
+    """The server copy of a browser tracking event on /assess/seller or
+    /assess/campaign, for
     Meta's Conversions API. The value and contact details come from the
     prospect here, never from the page."""
     from app.services import meta_capi
@@ -970,7 +974,7 @@ async def send_meta_event(
             prospect = await _get_prospect_by_access(db, token=payload.token, property_code=payload.code)
         except HTTPException:
             return {"sent": False}
-        if prospect.lead_source != meta_capi.LEAD_SOURCE:
+        if prospect.lead_source not in meta_capi.LEAD_SOURCES:
             return {"sent": False}
         meta_capi.remember(prospect, client)
         await db.commit()
@@ -1954,6 +1958,7 @@ _FUNNEL_SOURCE_FILTERS = {
             StaleListingProspect.lead_source.not_like("rm\\_%"),
             StaleListingProspect.lead_source.not_like("meta2\\_%"),
             StaleListingProspect.lead_source.not_like("promo\\_%"),
+            StaleListingProspect.lead_source.not_like("campaign\\_%"),
         ),
     ),
     "meta": lambda: StaleListingProspect.lead_source.like("meta\\_%"),
@@ -1963,6 +1968,7 @@ _FUNNEL_SOURCE_FILTERS = {
     "rm": lambda: StaleListingProspect.lead_source.like("rm\\_%"),
     "meta2": lambda: StaleListingProspect.lead_source.like("meta2\\_%"),
     "promo": lambda: StaleListingProspect.lead_source.like("promo\\_%"),
+    "campaign": lambda: StaleListingProspect.lead_source.like("campaign\\_%"),
 }
 
 
@@ -2078,7 +2084,7 @@ _REPORT_CHECKS_LIVE_AT = datetime(2026, 10, 31, tzinfo=timezone.utc)
 
 
 def _funnel_of(lead_source: str | None) -> str:
-    for name in ("meta", "google", "review", "sell", "rm", "meta2", "promo"):
+    for name in ("meta", "google", "review", "sell", "rm", "meta2", "promo", "campaign"):
         if (lead_source or "").startswith(f"{name}_"):
             return name
     return "letter"
@@ -2366,7 +2372,7 @@ async def list_abandoned_prospects(
         "Omit for every stage.",
     ),
     source: str | None = Query(
-        default=None, description="Funnel to filter to: letter | meta | google | review | sell | rm | meta2 | promo. Omit for every funnel."
+        default=None, description="Funnel to filter to: letter | meta | google | review | sell | rm | meta2 | promo | campaign. Omit for every funnel."
     ),
     audience: str | None = Query(default=None, pattern="^(owner|agent)$", description="Homeowners or agencies only."),
     awaiting_review: bool = Query(
@@ -3607,6 +3613,25 @@ async def open_assessment_short(property_code: str, db: AsyncSession = Depends(g
     if prospect is None:
         return RedirectResponse(f"{base}/stale-listings", status_code=302)
     return RedirectResponse(f"{base}{analyst_review.funnel_path(prospect)}?code={code}&step=assessment", status_code=302)
+
+
+@short_router.get("/r/{property_code}")
+async def open_year_end_checkout(property_code: str, db: AsyncSession = Depends(get_db)) -> RedirectResponse:
+    """heyhavlo.com/r/<code>, the link in the £29 year-end texts
+    (year_end_flow): the prospect's own checkout, tagged so those sales count
+    apart from the ads. Like /a/<code>, it shows nothing the code alone
+    doesn't already open, and it doesn't give anyone the £29 price."""
+    from app.services import year_end_flow
+
+    base = ads_nurture._public_base()
+    code = normalize_property_code(property_code)
+    prospect = None
+    if len(code) == 4:
+        result = await db.execute(select(StaleListingProspect).where(StaleListingProspect.property_code == code))
+        prospect = result.scalar_one_or_none()
+    if prospect is None:
+        return RedirectResponse(f"{base}/stale-listings", status_code=302)
+    return RedirectResponse(year_end_flow.text_checkout_redirect(prospect, base), status_code=302)
 
 
 # ── 90-day monitoring dashboard (app/services/listing_monitor.py) ─────────

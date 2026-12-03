@@ -10,6 +10,10 @@
       "destination": "https://havlo.up.railway.app/u/:path*"
     },
     {
+      "source": "/r/:path*",
+      "destination": "https://havlo.up.railway.app/r/:path*"
+    },
+    {
       "source": "/a/:path*",
       "destination": "https://havlo.up.railway.app/a/:path*"
     },
@@ -172,6 +176,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/assess/campaign",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/assess/promo",
       "headers": [

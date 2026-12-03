@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { reportPrice } from '../lib/yearEnd';
 import { CountryCodeSelect } from '../components/shared/CountryCodeSelect';
 import { StaleListingsLogo } from '../components/shared/StaleListingsLogo';
 import { Footer } from '../components/shared/Footer';
@@ -84,15 +85,17 @@ const TealHouseIllustration = () => (
    flat £99 as every other full report. quick_insight,
    professional_review and premium_strategy are no longer offered here
    (kept server-side only so historical orders still resolve correctly). */
+// £99, £29 until 31 December 2026 (lib/yearEnd.ts).
+const REPORT_PRICE = reportPrice(99);
 const PLANS = [
   {
     id: 'property_sale_assessment' as const,
     name: 'Havlo Property Sale Assessment',
-    price: '£99',
-    amount: 99,
+    price: `£${REPORT_PRICE}`,
+    amount: REPORT_PRICE,
     tagline: 'For serious sellers wanting expert guidance to improve saleability.',
     turnaround: 'Turnaround: 24 hours',
-    priceLabel: '£99 per report',
+    priceLabel: `£${REPORT_PRICE} per report`,
     preNote: null as string | null,
     features: [
       'Market analysis',
@@ -124,11 +127,11 @@ const PLANS = [
 const AGENT_PLAN = {
   id: 'listing_recovery_assessment' as const,
   name: 'Listing Recovery Assessment',
-  price: '£99',
-  amount: 99,
+  price: `£${REPORT_PRICE}`,
+  amount: REPORT_PRICE,
   tagline: 'For individual stale listings.',
   turnaround: 'Delivered within 5 working days',
-  priceLabel: '£99 per report',
+  priceLabel: `£${REPORT_PRICE} per report`,
   preNote: null as string | null,
   features: [
     'Full Listing Recovery Report',

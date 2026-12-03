@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { USUAL_PRICE } from './stale-prospect/offer';
+import { reportPrice } from '../lib/yearEnd';
 import { useNavigate } from 'react-router-dom';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { Footer } from '../components/shared/Footer';
@@ -1721,7 +1722,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
                 color:'#A409D2',
               } as CSSProperties}
             >
-              £{USUAL_PRICE}
+              £{reportPrice(USUAL_PRICE)}
             </span>
           </div>
 

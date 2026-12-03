@@ -69,7 +69,11 @@ logger = logging.getLogger(__name__)
 # those who don't finish get no follow-up emails or texts
 # (NO_FOLLOW_UP_SOURCES). The Trustpilot invitation still goes out after a
 # promo-code checkout (trustpilot_invites.py).
-CHANNELS = ("meta", "google", "review", "sell", "rm", "meta2", "promo")
+# "campaign" is /assess/campaign (Dec 2026): /assess/seller's journey for the
+# £29 year-end emails and texts (year_end_flow.py), kept apart from the ads
+# page. Nothing on it reaches Meta or Google; its new leads and its sales are
+# counted in our own console.
+CHANNELS = ("meta", "google", "review", "sell", "rm", "meta2", "promo", "campaign")
 # Channels whose leads pay a lower, limited-time price, locked onto the lead
 # (unlock_price) so every later step, email and checkout charges it.
 OFFER_PRICES = {"meta2": 59.0}
@@ -85,7 +89,15 @@ def channel_price(channel: str, audience: str) -> float | None:
     usual price."""
     if channel in OFFER_PRICES:
         return OFFER_PRICES[channel]
-    return SELLER_PRICES.get(channel) if audience == "owner" else None
+    return seller_price(channel) if audience == "owner" else None
+
+
+def seller_price(channel: str) -> float | None:
+    """SELLER_PRICES until the £29 year-end price takes over (3 Dec 2026);
+    those pages sell at the usual £99 after it, as its emails say."""
+    from app.services import year_end_offer
+
+    return None if year_end_offer.started() else SELLER_PRICES.get(channel)
 
 
 def seller_source(channel: str) -> str:
@@ -110,7 +122,8 @@ def channel_of(lead_source: str | None) -> str:
 
 
 CHANNEL_LABELS = {"meta": "Meta ad", "google": "Google ad", "review": "Analyst review", "sell": "Seller page",
-                  "rm": "Rightmove page", "meta2": "Meta2 offer page", "promo": "Promo page"}
+                  "rm": "Rightmove page", "meta2": "Meta2 offer page", "promo": "Promo page",
+                  "campaign": "Campaign page"}
 
 
 LEAD_SELLER = seller_source("meta")
@@ -681,7 +694,7 @@ async def start_from_listing(
         # Coming through the offer page (or /assess/seller) gets its price,
         # even on a listing first seen at £99; a lower price already locked
         # in is kept.
-        target.unlock_price = min(offer, sps.unlock_price_for(target))
+        target.unlock_price = min(offer, sps.usual_unlock_price_for(target))
     if target.code_looked_up_at is None:
         target.code_looked_up_at = datetime.now(timezone.utc)
     token = _grant_access(target)

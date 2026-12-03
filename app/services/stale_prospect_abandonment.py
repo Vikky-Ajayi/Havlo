@@ -37,7 +37,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db.database import AsyncSessionLocal
 from app.models.models import StaleListingProspect, StaleProspectAbandonmentEmail, StaleProspectAbandonmentSms
-from app.services import ads_funnel, analyst_review, email_service, twilio_service
+from app.services import ads_funnel, analyst_review, email_service, follow_up_pause, twilio_service
 from app.services.scraper_base import run_scraper_loop
 from app.services.stale_prospect_service import unlock_price_for, unsubscribe_token
 from app.config import get_settings
@@ -83,6 +83,8 @@ def build_unsubscribe_url(prospect_id: UUID) -> str:
 
 
 async def run_abandonment_email_cycle() -> dict:
+    if follow_up_pause.UNPAID_EMAILS_PAUSED:
+        return {"candidates": 0, "sent": 0, "paused": True}
     # contact_details_submitted_at is DateTime(timezone=True) — comes back
     # from the DB tz-aware. datetime.utcnow() is naive, so subtracting it
     # from that column raised "can't subtract offset-naive and
@@ -265,6 +267,8 @@ def build_sms_unsubscribe_url(property_code: str) -> str:
 
 
 async def run_abandonment_sms_cycle() -> dict:
+    if follow_up_pause.UNPAID_TEXTS_PAUSED:
+        return {"candidates": 0, "sent": 0, "paused": True}
     now = datetime.now(timezone.utc)
     sent = 0
 

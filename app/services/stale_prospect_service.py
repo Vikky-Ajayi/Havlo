@@ -219,8 +219,16 @@ def unlock_price_for(row: Any) -> float:
     """What this lead (a StaleListingProspect) or agency (a StaleAgentAccount)
     pays for a full report: the price locked in on it (unlock_price: £49 for
     everyone already in the funnel when the price rose to £99, Nov 2026),
-    otherwise today's price. The checkout, the page and the emails all use
+    otherwise today's price; £29 for everyone during the year-end offer
+    (year_end_offer.py). The checkout, the page and the emails all use
     this, so a lead is always charged what it was shown."""
+    from app.services import year_end_offer
+
+    return year_end_offer.price(row, usual_unlock_price_for(row))
+
+
+def usual_unlock_price_for(row: Any) -> float:
+    """unlock_price_for without the year-end offer."""
     locked = getattr(row, "unlock_price", None)
     if locked is not None:
         return float(locked)
@@ -233,7 +241,7 @@ def unlock_price_for(row: Any) -> float:
 
         channel = ads_funnel.channel_of(lead_source)
         if lead_source == ads_funnel.seller_source(channel):
-            page = ads_funnel.SELLER_PRICES.get(channel)
+            page = ads_funnel.seller_price(channel)
             if page is not None:
                 return min(page, today)
     return today

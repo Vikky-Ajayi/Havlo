@@ -1,3 +1,5 @@
+import { reportPrice } from './yearEnd';
+
 export type MetaPixelEventName = 'Lead' | 'AddToCart' | 'Purchase' | 'PageView' | 'InitiateCheckout' | 'AddPaymentInfo';
 
 type MetaPixelParams = Record<string, unknown>;
@@ -24,7 +26,7 @@ export const STALE_LISTINGS_PIXEL_PLANS: Record<
   property_sale_assessment: {
     id: 'property_sale_assessment',
     name: 'Havlo Property Sale Assessment',
-    value: 99,
+    value: reportPrice(99),
     currency: 'GBP',
   },
   quick_insight: {
@@ -48,7 +50,7 @@ export const STALE_LISTINGS_PIXEL_PLANS: Record<
   listing_recovery_assessment: {
     id: 'listing_recovery_assessment',
     name: 'Listing Recovery Assessment',
-    value: 99,
+    value: reportPrice(99),
     currency: 'GBP',
   },
 };

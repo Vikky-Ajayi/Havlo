@@ -1372,7 +1372,7 @@ export const api = {
   staleProspectsConsoleListAbandoned: (params: {
     includeUnsubscribed?: boolean;
     stage?: string;
-    source?: 'letter' | 'meta' | 'google' | 'review' | 'sell' | 'rm' | 'meta2' | 'promo';
+    source?: 'letter' | 'meta' | 'google' | 'review' | 'sell' | 'rm' | 'meta2' | 'promo' | 'campaign';
     audience?: 'owner' | 'agent';
     awaitingReview?: boolean;
     addonsPaid?: boolean;

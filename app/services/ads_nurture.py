@@ -48,7 +48,7 @@ from sqlalchemy.exc import IntegrityError
 from app.config import get_settings
 from app.db.database import AsyncSessionLocal
 from app.models.models import AdsNurtureEmail, AdsUrlReminderEmail, AdsUrlReminderLead, StaleListingProspect
-from app.services import email_service
+from app.services import email_service, follow_up_pause
 from app.services import stale_prospect_service as sps
 from app.services.ads_funnel import (
     NO_FOLLOW_UP_SOURCES,
@@ -82,6 +82,8 @@ LANDING_PATHS = {
     ("meta2", "agent"): "/offer/seller",  # sellers only
     ("promo", "owner"): "/assess/promo",
     ("promo", "agent"): "/assess/promo",  # sellers only
+    ("campaign", "owner"): "/assess/campaign",
+    ("campaign", "agent"): "/assess/campaign",  # sellers only
 }
 
 
@@ -345,6 +347,8 @@ async def _stopped_leads(db: Any, candidates: list[StaleListingProspect]) -> set
 
 
 async def run_ads_nurture_cycle(only_prospect_id: UUID | None = None) -> dict:
+    if follow_up_pause.UNPAID_EMAILS_PAUSED:
+        return {"candidates": 0, "sent": 0, "paused": True}
     now = datetime.now(timezone.utc)
     P = StaleListingProspect
     async with AsyncSessionLocal() as db:

@@ -819,6 +819,18 @@ async def startup() -> None:
         ))
         logger.info("Trustpilot invitations scheduled.")
 
+    # ── The £29 year-end emails and texts ─────────────────────────────────
+    # 7-31 December 2026, on fixed dates (year_end_flow). Every 5 minutes;
+    # sends nothing until year_end_flow.LIVE is True.
+    if HAS_DATABASE:
+        from app.services.scraper_base import run_scraper_loop
+        from app.services.year_end_flow import run_year_end_cycle
+
+        app.state.scraper_tasks.append(asyncio.create_task(
+            run_scraper_loop("Year-end offer", run_year_end_cycle, 5 / 60, initial_delay_seconds=250)
+        ))
+        logger.info("Year-end offer loop scheduled.")
+
     # ── 4-digit property codes running out ────────────────────────────────
     # Emails ADMIN_NOTIFY_EMAIL once when 90% of the owner property codes
     # are in use (see property_code_capacity). Every 6 hours.

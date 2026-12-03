@@ -24,7 +24,7 @@ import html as _html_lib
 import logging
 import time
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 from urllib.parse import quote
 
 from app.config import get_settings
@@ -50,6 +50,7 @@ def _send_sync(
     unsubscribe_url: Optional[str] = None,
     utm_campaign: Optional[str] = None,
     utm_content: Optional[str] = None,
+    from_name: Optional[str] = None,
 ) -> bool:
     """Synchronous send with bounded retries. Always returns a bool, never raises.
 
@@ -90,7 +91,7 @@ def _send_sync(
     s = get_settings()
     resend.api_key = s.RESEND_API_KEY
 
-    from_name = (s.EMAIL_FROM_NAME or "Havlo").strip()
+    from_name = (from_name or s.EMAIL_FROM_NAME or "Havlo").strip()
     from_field = f"{from_name} <{s.EMAIL_FROM}>"
 
     params: dict = {
@@ -2076,7 +2077,13 @@ def _stale_abandonment_shell_html(
     body_html: str,
     brand: dict[str, str],
     unsubscribe_url: str,
+    company_line: str = "",
 ) -> str:
+    company_html = (
+        '<tr><td align="center" style="padding:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;'
+        f'line-height:16px;color:#98A2B3;">{_html_lib.escape(company_line)}</td></tr>'
+        if company_line else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2145,6 +2152,7 @@ def _stale_abandonment_shell_html(
                   Copyright &copy;Havlo. All rights reserved.
                 </td>
               </tr>
+              {company_html}
               <tr>
                 <td align="center" style="padding:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:16px;color:#98A2B3;">
                   <a href="{_html_lib.escape(unsubscribe_url)}" style="color:#98A2B3;text-decoration:underline;">Unsubscribe from these reminders</a>
@@ -2445,10 +2453,11 @@ def send_stale_prospect_abandonment_email_sync(
     already have received; the loop is what enforces one-send-per-stage via
     StaleProspectAbandonmentEmail's unique (prospect_id, stage) constraint.
     """
+    from app.services import year_end_offer
     from app.services.stale_prospect_service import prospect_unlock_price
 
     if price is None:
-        price = prospect_unlock_price(asking_price, audience)
+        price = year_end_offer.today(prospect_unlock_price(asking_price, audience))
     price_text = _stale_abandonment_format_price(price)
     price_html = f'<strong style="color:#111111;">{price_text}</strong>'
     config = _stale_abandonment_stage_content(stage, price_html=price_html, price_text=price_text)
@@ -2605,6 +2614,82 @@ def send_ads_flow_email_sync(
     return _send_sync(
         to_email=to_email, subject=subject, html_body=html_body, plain_body="\n".join(lines),
         unsubscribe_url=unsubscribe_url, utm_campaign=utm_campaign, utm_content=utm_content,
+    )
+
+
+# ── The £29 year-end flow (app/services/year_end_flow.py) ─────────────────
+
+COMPANY_LINE = "Havlo Ltd, Company No. 15369975, 2nd Floor, Berkeley Square, London, W1J 6BD"
+
+
+def _year_end_blocks_html(blocks: list[dict[str, str]]) -> str:
+    out: list[str] = []
+    bullets: list[str] = []
+
+    def flush() -> None:
+        if bullets:
+            out.append('<ul style="margin:0 0 14px 0;padding:0 0 0 20px;">' + "".join(bullets) + "</ul>")
+            bullets.clear()
+
+    for block in blocks:
+        lead = f'<strong style="color:#111111;">{_html_lib.escape(block["lead"])}</strong> ' if block.get("lead") else ""
+        text = lead + _html_lib.escape(block["text"])
+        if block["kind"] == "bullet":
+            bullets.append(
+                '<li style="margin:0 0 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px;'
+                f'line-height:24px;color:#556274;">{text}</li>'
+            )
+        else:
+            flush()
+            out.append(_stale_abandonment_paragraph(text))
+    flush()
+    return "".join(out)
+
+
+def year_end_email_html(
+    *, first_name: str, subject: str, preview: str, blocks: list[dict[str, str]], button: str,
+    after: list[dict[str, str]], checkout_url: str, unsubscribe_url: str, frontend_base_url: str | None = None,
+) -> str:
+    body_html = f"""
+        <tr>
+          <td class="hv-pad-x" style="padding:30px 44px 0 44px;">
+            {_stale_abandonment_paragraph(f"Hi {_html_lib.escape(first_name)},")}
+            {_year_end_blocks_html(blocks)}
+          </td>
+        </tr>
+        <tr>
+          <td class="hv-pad-x" align="center" style="padding:6px 44px 22px 44px;">
+            {_email_button_html(checkout_url, button, accent="#FFD60A", text_color="#141414")}
+          </td>
+        </tr>
+        <tr>
+          <td class="hv-pad-x" style="padding:0 44px 22px 44px;">
+            {_year_end_blocks_html(after)}
+          </td>
+        </tr>
+    """
+    return _stale_abandonment_shell_html(
+        title=subject, preheader=preview, body_html=body_html, brand=_stale_abandonment_brand(frontend_base_url),
+        unsubscribe_url=unsubscribe_url, company_line=COMPANY_LINE,
+    )
+
+
+def send_year_end_email_sync(
+    *, to_email: str, from_name: str, utm_campaign: str, utm_content: str, **email: Any,
+) -> bool:
+    """One email of the year-end flow. Only its send loop should call this: it
+    claims each send so a stage never goes twice."""
+    def lines(blocks: list[dict[str, str]]) -> list[str]:
+        return [("- " if b["kind"] == "bullet" else "") + (f'{b["lead"]} ' if b.get("lead") else "") + b["text"]
+                for b in blocks]
+
+    plain = [f'Hi {email["first_name"]},', "", *lines(email["blocks"]), "",
+             f'{email["button"]}: {email["checkout_url"]}', "", *lines(email["after"]), "",
+             f'Unsubscribe: {email["unsubscribe_url"]}', COMPANY_LINE]
+    return _send_sync(
+        to_email=to_email, subject=email["subject"], html_body=year_end_email_html(**email),
+        plain_body="\n".join(plain), unsubscribe_url=email["unsubscribe_url"],
+        utm_campaign=utm_campaign, utm_content=utm_content, from_name=from_name,
     )
 
 
@@ -2862,10 +2947,11 @@ def send_stale_prospect_post_purchase_email_sync(
     received; the loop enforces one-send-per-stage via
     StaleProspectPostPurchaseEmail's unique (prospect_id, stage) constraint.
     """
+    from app.services import year_end_offer
     from app.services.stale_prospect_service import prospect_unlock_price
 
     if price is None:
-        price = prospect_unlock_price(asking_price, audience)
+        price = year_end_offer.today(prospect_unlock_price(asking_price, audience))
     price_text = _stale_abandonment_format_price(price)
     price_html = f'<strong style="color:#111111;">{price_text}</strong>'
     config = _stale_post_purchase_stage_content(stage, price_html=price_html, price_text=price_text)
@@ -3096,9 +3182,10 @@ def send_stale_agent_followup_email_sync(
     app/services/agent_followups.py should call this: it records each
     (agency, stage) so nothing is sent twice. price is the agency's own
     per-property price (unlock_price_for); today's if not given."""
+    from app.services import year_end_offer
     from app.services.stale_prospect_service import UNLOCK_PRICE
 
-    price_text = _stale_abandonment_format_price(UNLOCK_PRICE if price is None else price)
+    price_text = _stale_abandonment_format_price(year_end_offer.today(UNLOCK_PRICE) if price is None else price)
     config = _stale_agent_followup_content(
         stage, brand=brand, count=listing_count, price_text=price_text, agent_code=agent_code
     )

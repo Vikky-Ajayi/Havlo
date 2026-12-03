@@ -1,3 +1,5 @@
+import { reportPrice } from '../../lib/yearEnd';
+
 // Shared types for the QR-code letter-prospect wizard
 // (Landing -> Finding Property -> Confirm Property (with the details form)
 // -> Assessment -> Payment -> Full Report). Mirrors the backend schemas in
@@ -311,10 +313,11 @@ export function stepperIndexFor(step: WizardStep): number {
 // which prospectPrice() prefers. This figure is for pages shown before
 // there's a lead. The arguments are kept so the price can follow the
 // listing again without touching the callers.
+// £29 until 31 December 2026 (lib/yearEnd.ts).
 export const UNLOCK_PRICE = 99;
 
 export function unlockPrice(_askingPrice?: number | null, _audience?: 'owner' | 'agent'): number {
-  return UNLOCK_PRICE;
+  return reportPrice(UNLOCK_PRICE);
 }
 
 /** The prospect's report price: the backend's figure when it sent one. */

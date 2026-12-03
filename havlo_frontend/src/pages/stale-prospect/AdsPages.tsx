@@ -46,24 +46,31 @@ export const AdsAgentLanding = ({ channel = 'meta' }: { channel?: AdsChannel }) 
 // stays on its own address after payment.
 export const MetaAdsFunnel = () => {
   const { page } = useParams();
-  return page === 'promo' ? <PromoSellerLanding /> : <AdsFunnel channel="meta" base="/assess" />;
+  if (page === 'promo') return <SellerOnlyLanding channel="promo" onVisit={markPromoVisitor} />;
+  // /assess/campaign (Dec 2026): the same journey for the £29 year-end emails and
+  // texts (app/services/year_end_flow.py), leads tagged campaign_seller, with
+  // /assess/seller's Meta tracking (the pixel, the journey events and our
+  // server copies), hidden from search engines.
+  if (page === 'campaign') return <SellerOnlyLanding channel="campaign" />;
+  return <AdsFunnel channel="meta" base="/assess" />;
 };
 
-const PromoSellerLanding = () => {
+const SellerOnlyLanding = ({ channel, onVisit }: { channel: AdsChannel; onVisit?: () => void }) => {
   usePageMeta({
     title: 'Why Hasn’t My Property Sold? | Listing Assessment | Havlo',
     description:
       'Paste your Rightmove or Zoopla link and see what could be holding back your property’s sale.',
   });
   useEffect(() => {
-    markPromoVisitor();
+    onVisit?.();
     const robots = document.createElement('meta');
     robots.name = 'robots';
     robots.content = 'noindex, nofollow';
     document.head.appendChild(robots);
     return () => robots.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <StaleProspectWizard ads="owner" channel="promo" />;
+  return <StaleProspectWizard ads="owner" channel={channel} />;
 };
 export const RmAdsFunnel = () => <AdsFunnel channel="rm" base="/rm" />;
 

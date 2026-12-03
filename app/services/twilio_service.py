@@ -317,6 +317,11 @@ def send_stale_prospect_abandonment_sms(to_phone: str, message: int, preview_url
     return _send_sms(to_phone, body, from_override="Havlo")
 
 
+def send_year_end_sms(to_phone: str, body: str) -> SmsResult:
+    """One text of the £29 year-end flow (app/services/year_end_flow.py)."""
+    return _send_sms(to_phone, body, from_override="Havlo")
+
+
 # Agency follow-up texts (app/services/agent_followups.py): stage -> template.
 AGENT_FOLLOWUP_SMS_TEMPLATES: dict[int, str] = {
     1: "Havlo: the assessments for {brand}'s {count} stale listings are ready - see what may be holding each one back: {link}",

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 
 from app.models.models import StaleListingProspect, StaleProspectAbandonmentEmail
-from app.services import email_service, stale_prospect_abandonment as drip
+from app.services import email_service, follow_up_pause, stale_prospect_abandonment as drip
 
 
 @compiles(ARRAY, "sqlite")
@@ -51,6 +51,8 @@ class AbandonmentEmailCycleTest(unittest.TestCase):
         asyncio.run(self._seed())
         self.sent: list[dict] = []
         for patcher in (
+            # The flow is paused (follow_up_pause); these test it as it runs.
+            mock.patch.object(follow_up_pause, "UNPAID_EMAILS_PAUSED", False),
             mock.patch.object(drip, "AsyncSessionLocal", self.Session),
             mock.patch.object(drip, "datetime", _SqliteClock),
             mock.patch.object(email_service, "send_stale_prospect_abandonment_email_sync",

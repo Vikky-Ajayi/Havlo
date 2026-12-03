@@ -321,7 +321,7 @@ async def remember_agency_contact(db: AsyncSession, copy: StaleListingProspect) 
     # here, ads_funnel imports this module). tests/test_rm_channel.py checks
     # the two stay in step.
     if copy.lead_source in ("meta_agent", "google_agent", "review_agent", "sell_agent", "rm_agent", "meta2_agent",
-                            "promo_agent"):
+                            "promo_agent", "campaign_agent"):
         # Came in through an ads landing page: the ads emails cover them, so
         # the agency doesn't also start the letter campaign's follow-ups.
         return

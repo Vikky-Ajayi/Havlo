@@ -42,6 +42,7 @@ import {
 } from './api';
 import { ADS_COPY, AdsAnalysingStep, AdsListingForm, AdsSellerSummary, AdsStyles, ViewsNotice } from './AdsLanding';
 import { OFFER_PRICE, USUAL_PRICE } from './offer';
+import { reportPrice } from '../../lib/yearEnd';
 import { RecentAssessmentsStrip } from './RecentAssessmentsStrip';
 import { API_BASE } from '../../lib/api';
 import {
@@ -2009,7 +2010,7 @@ export const StaleProspectWizard = ({
   // The analyst-review funnel starts owners and agents on its Initial scan.
   const [showDetailsForm, setShowDetailsForm] = useState(review ? false : ads !== 'owner');
   const leadPixelName = ads
-    ? `${channel === 'review' ? 'Analyst Review' : channel === 'google' ? 'Google Ads' : channel === 'sell' ? 'Seller Page' : channel === 'rm' ? 'Rightmove Page' : channel === 'meta2' ? 'Meta2 Offer Page' : channel === 'promo' ? 'Promo Page' : 'Meta Ads'} ${ads === 'agent' ? 'Agent' : 'Seller'} Listing Assessment`
+    ? `${channel === 'review' ? 'Analyst Review' : channel === 'google' ? 'Google Ads' : channel === 'sell' ? 'Seller Page' : channel === 'rm' ? 'Rightmove Page' : channel === 'meta2' ? 'Meta2 Offer Page' : channel === 'promo' ? 'Promo Page' : channel === 'campaign' ? 'Campaign Page' : 'Meta Ads'} ${ads === 'agent' ? 'Agent' : 'Seller'} Listing Assessment`
     : undefined;
   // No Meta Pixel 'Lead' event on the Meta ads pages (/assess/...): the ads
   // agency sets up those events itself. The base pixel (PageView, in
@@ -2028,17 +2029,17 @@ export const StaleProspectWizard = ({
   const expert = journey === 'offer';
   // The "Recently assessed on Havlo" strip above the stats card: the /offer
   // page and the Meta ads seller page (/assess/seller).
-  // The promo-code page (/assess/promo) is the same journey as /assess/seller
-  // without any tracking (AdsPages.tsx).
-  const promoPage = ads === 'owner' && channel === 'promo';
-  const showRecentStrip = expert || (ads === 'owner' && channel === 'meta') || promoPage;
+  // The promo-code page (/assess/promo, no tracking) and the year-end page
+  // (/assess/campaign) are the same journey as /assess/seller (AdsPages.tsx).
+  const sellerCopy = ads === 'owner' && (channel === 'promo' || channel === 'campaign');
+  const showRecentStrip = expert || (ads === 'owner' && channel === 'meta') || sellerCopy;
   // /assess/seller's journey events for Meta (metaFunnel.ts; the marketing
-  // team's tracking brief, Nov 2026).
-  const metaFunnel = ads === 'owner' && channel === 'meta';
+  // team's tracking brief, Nov 2026), and /assess/campaign's the same way.
+  const metaFunnel = ads === 'owner' && (channel === 'meta' || channel === 'campaign');
   // /assess/seller's checkout (£79, app/services/ads_funnel.SELLER_PRICES):
   // the money-back guarantee, listings-assessed count and a sample report page.
-  const reassureAtCheckout = (ads === 'owner' && channel === 'meta') || promoPage;
-  const firesLeadPixel = !(ads && (channel === 'meta' || channel === 'promo' || journey || sellPage));
+  const reassureAtCheckout = (ads === 'owner' && channel === 'meta') || sellerCopy;
+  const firesLeadPixel = !(ads && (channel === 'meta' || sellerCopy || journey || sellPage));
   // Where payment ends on the Meta pages and the campaign journeys.
   const adsCompletePath = ads && channel === 'meta' ? '/assess/complete' : journey ? `/${journey}/complete` : null;
   const fireLeadEvents = (data: ProspectPreview) => {
@@ -2694,7 +2695,7 @@ export const StaleProspectWizard = ({
               afterForm={expert ? (
                 <p className="slw-offer-line">
                   <span className="slw-offer-pill">Limited-time offer</span>
-                  <span>Full report <s className="slw-was-price">{formatGbp(USUAL_PRICE)}</s> <b>{formatGbp(OFFER_PRICE)}</b></span>
+                  <span>Full report <s className="slw-was-price">{formatGbp(USUAL_PRICE)}</s> <b>{formatGbp(reportPrice(OFFER_PRICE))}</b></span>
                 </p>
               ) : undefined}
               beforeStats={showRecentStrip ? <div className="slw-recent-strip"><RecentAssessmentsStrip wide /></div> : undefined}
