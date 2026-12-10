@@ -145,6 +145,11 @@
       "permanent": false
     },
     {
+      "source": "/abroad",
+      "destination": "/buy-property-abroad",
+      "permanent": false
+    },
+    {
       "source": "/buyabroad/uk/listings",
       "destination": "/buyabroad/listings",
       "permanent": true
