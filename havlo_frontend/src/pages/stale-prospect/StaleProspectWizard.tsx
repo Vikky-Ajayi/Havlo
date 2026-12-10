@@ -1106,11 +1106,16 @@ const PaymentStep = ({
   error,
   expert = false,
   reassure = false,
+  codeLink = false,
 }: {
   /** The /offer page's expert-reviewed report: say so, and when it comes. */
   expert?: boolean;
   /** /assess/seller: the money-back guarantee, listings-assessed count and sample page. */
   reassure?: boolean;
+  /** /assess/seller and /assess/campaign (the marketing team, Dec 2026): no
+   * promo-code box beside Card, which sent people looking for a code before
+   * paying. A small "Have a code?" link opens a screen of its own for it. */
+  codeLink?: boolean;
   prospect: ProspectPreview;
   onPayCard: () => void;
   onPayBankTransfer: () => void;
@@ -1121,6 +1126,7 @@ const PaymentStep = ({
 }) => {
   const [method, setMethod] = useState<'card' | 'promo'>('card');
   const [promoCode, setPromoCode] = useState('');
+  const [codeScreen, setCodeScreen] = useState(false);
   const snapshot = prospect.listing_snapshot || {};
   const image = snapshot.image || (snapshot.images && snapshot.images[0]) || '';
   const price = prospectPrice(prospect);
@@ -1146,7 +1152,52 @@ const PaymentStep = ({
     const observer = new IntersectionObserver(([entry]) => setPayButtonSeen(entry.isIntersecting), { threshold: 0.5 });
     observer.observe(button);
     return () => observer.disconnect();
-  }, [reassure, bankDetails]);
+  }, [reassure, bankDetails, codeScreen]);
+
+  // Each screen starts at the top, like the wizard's steps.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    window.scrollTo(0, 0);
+  }, [codeScreen]);
+
+  if (codeLink && codeScreen && !bankDetails) {
+    const applyCode = (e: FormEvent) => {
+      e.preventDefault();
+      if (promoCode.trim() && !loading) onApplyPromo(promoCode.trim());
+    };
+    return (
+      <section className="slw-payment slw-code-page">
+        {reassure && <HideChatWidget />}
+        <h1>Enter your promo code</h1>
+        <p className="slw-code-lead">Your code unlocks the full property assessment for {prospect.property_address}.</p>
+        <form className="slw-code-card" onSubmit={applyCode}>
+          <label htmlFor="slw-code-input">Promo code</label>
+          <div className="slw-method slw-method-active">
+            <span className="slw-method-icon"><PromoMethodIcon /></span>
+            <input
+              id="slw-code-input"
+              type="text"
+              className="slw-promo-inline-input"
+              placeholder="Enter promo code"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoFocus
+            />
+          </div>
+          {error && <p className="slw-error">{error}</p>}
+          <button type="submit" className="slw-btn-black slw-pay-btn" disabled={loading || !promoCode.trim()}>
+            {loading ? 'Processing…' : `Apply Code & ${expert ? 'Get My Expert Review' : 'View My Report'}`}
+          </button>
+          <button type="button" className="slw-code-back" onClick={() => setCodeScreen(false)}>
+            &larr; Back to card payment
+          </button>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <section className="slw-payment">
@@ -1160,7 +1211,11 @@ const PaymentStep = ({
             <span className="slw-method-icon"><CardMethodIcon /></span>
             <span><b>Card</b><small>Visa, Amex, MasterCard, Verve</small></span>
           </button>
-          {method === 'promo' ? (
+          {codeLink ? (
+            <button type="button" className="slw-code-link" onClick={() => { setMethod('card'); setCodeScreen(true); }}>
+              Have a code?
+            </button>
+          ) : method === 'promo' ? (
             // Selecting Promo Code transforms this card in place into the
             // input, rather than adding a separate field below it.
             <div className="slw-method slw-method-active">
@@ -1189,6 +1244,8 @@ const PaymentStep = ({
             <OfferPill prospect={prospect} save />
             <div><span>{expert ? 'Expert Review & Recommendation' : 'Havlo Property Assessment'}</span><b><OfferPrice prospect={prospect} /></b></div>
             <div className="slw-payment-total"><span>Total due today</span><b>{formatGbp(price)}</b></div>
+            {/* Right under the total, where people decide (the marketing team, Dec 2026). */}
+            {reassure && <MoneyBackGuarantee />}
           </div>
         </div>
       </div>
@@ -1231,7 +1288,6 @@ const PaymentStep = ({
             </p>
           )}
           {reassure && <div className="slw-checkout-strip"><RecentAssessmentsStrip wide /></div>}
-          {reassure && <MoneyBackGuarantee />}
           <PreparedFor address={prospect.property_address} />
           {reassure && <SampleReportPage />}
         </>
@@ -2783,6 +2839,7 @@ export const StaleProspectWizard = ({
               error={error}
               expert={expert}
               reassure={reassureAtCheckout}
+              codeLink={ads === 'owner' && (channel === 'meta' || channel === 'campaign')}
             />
           )}
           {step === 'success' && prospect && !((review || heldForExpert) && prospect.report_on_hold) && (
@@ -3263,6 +3320,24 @@ export const WizardStyles = () => (
     .slw-guarantee-icon svg{width:22px;height:22px}
     .slw-guarantee b{display:block;font-size:15px;color:#05603A}
     .slw-guarantee p{margin:4px 0 0;font-size:14px;line-height:1.5;color:#1F2A37}
+    .slw-payment-breakdown .slw-guarantee{display:flex;justify-content:flex-start;gap:12px;max-width:none;margin:10px 0 0;padding:12px 14px}
+    .slw-payment-breakdown .slw-guarantee>div{display:block;padding:0}
+    .slw-payment-breakdown .slw-guarantee-icon{width:32px;height:32px}
+    .slw-payment-breakdown .slw-guarantee-icon svg{width:18px;height:18px}
+    .slw-payment-breakdown .slw-guarantee b{font-size:14px}
+    .slw-payment-breakdown .slw-guarantee p{font-size:13px;line-height:1.45}
+    .slw-code-link{align-self:flex-start;margin:0 0 0 4px;padding:0;border:none;background:none;font-family:inherit;font-size:14px;font-weight:500;color:#5f6368;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+    .slw-code-link:hover{color:#A409D2}
+    .slw-payment.slw-code-page{max-width:520px;margin:0 auto}
+    .slw-payment.slw-code-page h1{margin-bottom:12px}
+    .slw-code-lead{margin:0 0 28px;font-size:16px;line-height:1.5;color:#5f6368}
+    .slw-code-card{display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid #eee;border-radius:16px;padding:24px}
+    .slw-code-card label{font-size:15px;font-weight:700;color:#111}
+    .slw-code-card .slw-method{cursor:text}
+    .slw-code-card .slw-error{margin:0}
+    .slw-code-card .slw-pay-btn{width:100%;max-width:none;margin:6px 0 0}
+    .slw-code-back{align-self:center;padding:6px;border:none;background:none;font-family:inherit;font-size:14px;font-weight:500;color:#5f6368;cursor:pointer}
+    .slw-code-back:hover{color:#A409D2}
     .slw-sample{max-width:720px;margin:44px auto 0;padding:0}
     .slw-sample figcaption{margin:0 0 14px;text-align:center}
     .slw-sample figcaption b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:600;color:#202124}
