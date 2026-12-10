@@ -424,6 +424,7 @@ export default function App() {
               <Route path="/press" element={<Press />} />
               <Route path="/about" element={<Navigate to="/about-us" replace />} />
               <Route path="/buy-property-abroad" element={<BuyAbroad />} />
+              <Route path="/abroad" element={<BuyAbroad />} />
               <Route path="/buyabroad/uk" element={<BuyAbroadUk />} />
               <Route path="/buyabroad/uk/agents" element={<BuyAbroadUkAgents />} />
               <Route path="/buyabroad/listings" element={<BuyAbroadUkListingsRedesign />} />

@@ -59,7 +59,7 @@ export function isBuyAbroadCountry(iso: string | null | undefined): boolean {
 }
 
 export function isBuyAbroadPath(pathname: string): boolean {
-  return /^\/(buyabroad|buy-abroad|buy-property-abroad)(\/|$)/i.test(pathname);
+  return /^\/(abroad|buyabroad|buy-abroad|buy-property-abroad)(\/|$)/i.test(pathname);
 }
 
 // Where the country-switcher badge (and the "/" country redirect) sends

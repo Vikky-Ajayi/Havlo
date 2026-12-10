@@ -42,6 +42,10 @@
       "destination": "/_pages/buy-property-abroad.html"
     },
     {
+      "source": "/abroad",
+      "destination": "/_pages/buy-property-abroad.html"
+    },
+    {
       "source": "/property-matching",
       "destination": "/_pages/property-matching.html"
     },
@@ -141,11 +145,6 @@
   "redirects": [
     {
       "source": "/buyabroad",
-      "destination": "/buy-property-abroad",
-      "permanent": false
-    },
-    {
-      "source": "/abroad",
       "destination": "/buy-property-abroad",
       "permanent": false
     },
