@@ -184,6 +184,7 @@ export const AdsListingForm = ({
   welcomeName,
   manual,
   note,
+  button,
 }: {
   audience: AdsAudience;
   channel?: AdsChannel;
@@ -195,6 +196,8 @@ export const AdsListingForm = ({
   manual?: { url: string; message: string } | null;
   /** Shown straight under the box (the seller pages' "Your preview is free" line). */
   note?: ReactNode;
+  /** In place of the audience's usual button wording. */
+  button?: string;
 }) => {
   // The form is rebuilt while the listing is being read: a Zoopla link we couldn't read comes back with it.
   // A link typed on the pricing page (SellerInfo.tsx) starts in the box.
@@ -234,7 +237,7 @@ export const AdsListingForm = ({
           />
         </label>
         <button type="submit" className="slw-btn-black slw-ads-submit" disabled={loading}>
-          {loading ? 'Assessing…' : text.button}
+          {loading ? 'Assessing…' : button ?? text.button}
         </button>
       </form>
       {note}

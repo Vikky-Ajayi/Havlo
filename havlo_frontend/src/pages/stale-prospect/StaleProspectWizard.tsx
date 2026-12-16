@@ -19,7 +19,7 @@ import {
 } from './reportParts';
 import { readAgencyToken } from './agentSession';
 import { FactorFigures } from './FactorFigures';
-import { goToFaq, PreviewPriceNote, SellerFaq, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
+import { goToSection, PaidTag, PreviewPriceNote, SellerFaq, SellerHowItWorks, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
 import {
   createProspectCheckout,
   downloadAgentReportPdf,
@@ -109,14 +109,17 @@ export const HandshakeIcon = () => (
 export const Header = ({ nav }: { nav?: SellerNav | null } = {}) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const links = nav ?? { howItWorks: '/stale-listings', faq: '/stale-listings', pricing: '/stale-listings' };
-  const onFaq = nav ? goToFaq : undefined;
+  const onFaq = nav ? goToSection('faq') : undefined;
+  const onHow = nav ? goToSection('how-it-works') : undefined;
+  const here = typeof window === 'undefined' ? '' : window.location.pathname;
+  const current = (href: string) => (nav && href.split('?')[0] === here ? 'slw-nav-current' : undefined);
   return (
     <header className="slw-header">
       <a href="/stale-listings" className="slw-logo-link"><img src="/stale-listings-prospect-logo.png" alt="Havlo StaleListings" className="slw-logo-mark" /></a>
       <nav className="slw-nav slw-noprint">
-        <a href={links.howItWorks}>How it works</a>
+        <a href={links.howItWorks} onClick={onHow}>How it works</a>
         <a href={links.faq} onClick={onFaq}>Faq</a>
-        <a href={links.pricing}>Pricing</a>
+        <a href={links.pricing} className={current(links.pricing)}>Pricing</a>
       </nav>
       <button
         type="button"
@@ -128,9 +131,9 @@ export const Header = ({ nav }: { nav?: SellerNav | null } = {}) => {
       </button>
       {menuOpen && (
         <nav className="slw-mobile-nav">
-          <a href={links.howItWorks}>How it works</a>
+          <a href={links.howItWorks} onClick={(e) => { setMenuOpen(false); onHow?.(e); }}>How it works</a>
           <a href={links.faq} onClick={(e) => { setMenuOpen(false); onFaq?.(e); }}>Faq</a>
-          <a href={links.pricing}>Pricing</a>
+          <a href={links.pricing} className={current(links.pricing)}>Pricing</a>
         </nav>
       )}
     </header>
@@ -222,9 +225,11 @@ const LandingStep = ({
   copy,
   form,
   discover,
+  discoverTags,
   value,
   afterForm,
   beforeStats,
+  afterValue,
 }: {
   onSubmit: (code: string) => void;
   loading: boolean;
@@ -240,7 +245,11 @@ const LandingStep = ({
   copy?: ReactNode;
   form?: ReactNode;
   discover?: string[];
+  /** A tag after some "What you'll discover" items (the seller pages' £29 on the paid ones). */
+  discoverTags?: Record<string, ReactNode>;
   value?: { heading: ReactNode; cards: { title: string; text: string }[] };
+  /** Straight after the three feature boxes (the seller pages' How it works). */
+  afterValue?: ReactNode;
 }) => {
   const [code, setCode] = useState('');
   const handleSubmit = (e: FormEvent) => {
@@ -300,7 +309,7 @@ const LandingStep = ({
         <h2 className="slw-discover-title">What you&rsquo;ll discover</h2>
         <ul className="slw-discover-grid">
           {discover ? (
-            discover.map((item) => <li key={item}><CheckIconGreen /> {item}</li>)
+            discover.map((item) => <li key={item}><CheckIconGreen /> <span>{item}{discoverTags?.[item] && <> {discoverTags[item]}</>}</span></li>)
           ) : (
             <>
               <li><CheckIconGreen /> What&rsquo;s weakening your buyer appeal</li>
@@ -370,6 +379,7 @@ const LandingStep = ({
         </div>
       </section>
       )}
+      {afterValue}
     </>
   );
 };
@@ -2755,8 +2765,14 @@ export const StaleProspectWizard = ({
               heading={ADS_COPY[ads].heading}
               copy={ADS_COPY[ads].copy}
               discover={ADS_COPY[ads].discover}
+              discoverTags={sellerNav ? {
+                'Why it may have remained unsold': <PaidTag />,
+                'Changes that could improve its chances': <PaidTag />,
+                'A practical 30-day action plan': <PaidTag />,
+              } : undefined}
+              afterValue={sellerNav ? <SellerHowItWorks /> : undefined}
               value={ADS_COPY[ads].value}
-              form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} note={sellerNav ? <PreviewPriceNote /> : undefined} />}
+              form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} note={sellerNav ? <PreviewPriceNote refund /> : undefined} button={sellerNav ? 'Get My Free Preview' : undefined} />}
               afterForm={expert ? (
                 <p className="slw-offer-line">
                   <span className="slw-offer-pill">Limited-time offer</span>

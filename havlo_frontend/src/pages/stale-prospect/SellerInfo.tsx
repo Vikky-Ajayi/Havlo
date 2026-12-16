@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { reportPrice } from '../../lib/yearEnd';
 import type { AdsChannel } from './api';
@@ -9,10 +9,12 @@ import { Footer, Header, WizardStyles } from './StaleProspectWizard';
 
 // The seller pages of the Meta and Rightmove funnels (/assess/seller,
 // /assess/promo, /assess/campaign, /rm/seller) have their own "How it works",
-// "Faq" and "Pricing" links (Dec 2026): How it works and Pricing are pages of
-// their own (/assess/how-it-works, /assess/pricing, /rm/...), and Faq is the
-// questions at the foot of the seller page. Every other wizard page keeps the
-// links to /stale-listings.
+// "Faq" and "Pricing" links (Dec 2026), from the design the user shared
+// (claude.ai artifact "Havlo StaleListings – free preview and £29 pricing"):
+// How it works is a section of the seller page after the three feature boxes,
+// Faq is the questions at its foot, and Pricing is a page of its own
+// (/assess/pricing, /rm/pricing). Every other wizard page keeps the links to
+// /stale-listings.
 
 export type SellerNav = { howItWorks: string; faq: string; pricing: string };
 
@@ -29,16 +31,34 @@ function sellerLanding(channel: AdsChannel): { base: string; landing: string; fr
 export function sellerNavFor(channel: AdsChannel): SellerNav | null {
   const s = sellerLanding(channel);
   if (!s) return null;
-  return { howItWorks: `${s.base}/how-it-works${s.from}`, faq: `${s.landing}#faq`, pricing: `${s.base}/pricing${s.from}` };
+  return { howItWorks: `${s.landing}#how-it-works`, faq: `${s.landing}#faq`, pricing: `${s.base}/pricing${s.from}` };
 }
 
-/** The Faq link: scrolls to the questions when they're on this page. */
-export function goToFaq(e: MouseEvent<HTMLAnchorElement>) {
-  const faq = document.getElementById('faq');
-  if (!faq) return;
+/** A link to a section of the seller page: scrolls there when it's on this page. */
+export const goToSection = (id: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+  const el = document.getElementById(id);
+  if (!el) return;
   e.preventDefault();
-  faq.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
+/** Arriving from another page's link (…/seller#faq, #how-it-works). */
+function useHashScroll(id: string) {
+  useEffect(() => {
+    if (window.location.hash !== `#${id}`) return undefined;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 150);
+    return () => window.clearTimeout(t);
+  }, [id]);
 }
+
+/** Puts the visitor in the seller page's listing-link box. */
+const goToLinkBox = (e: MouseEvent<HTMLAnchorElement>) => {
+  const box = document.getElementById('listing-link');
+  if (!box) return;
+  e.preventDefault();
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  box.querySelector('input')?.focus({ preventScroll: true });
+};
 
 // A listing link typed on the pricing page, carried to the seller page's box.
 const PREFILL_KEY = 'havlo_listing_prefill';
@@ -54,12 +74,25 @@ export function takeListingPrefill(): string {
 
 const price = () => formatGbp(reportPrice(USUAL_PRICE));
 
-/** The line under the seller page's listing-link box. */
-export const PreviewPriceNote = () => (
-  <p className="sli-preview-note">
-    Your preview is <b>free</b>. Unlock the full report for <b className="slw-accent">{price()}</b>.
-  </p>
+const ShieldIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
 );
+
+/** The line under the seller page's listing-link box, with the refund line under it. */
+export const PreviewPriceNote = ({ refund }: { refund?: boolean }) => (
+  <>
+    <p className="sli-preview-note">
+      Your preview is <b>free</b>. Unlock the full report for <b className="slw-accent">{price()}</b>.
+    </p>
+    {refund && <p className="sli-refund-line"><ShieldIcon /> Fewer than 2 issues found? Full refund.</p>}
+  </>
+);
+
+/** The small price tag on the paid items in "What you'll discover". */
+export const PaidTag = () => <span className="sli-tag sli-tag-paid">{price()}</span>;
 
 // ── Faq: the questions at the foot of the seller page ───────────────────────
 
@@ -88,12 +121,7 @@ export const SellerFaq = () => {
   const faqs = sellerFaqs(price());
   const [open, setOpen] = useState<number | null>(null);
   const [all, setAll] = useState(false);
-  // Arriving from the Faq link on another page (…/seller#faq).
-  useEffect(() => {
-    if (window.location.hash !== '#faq') return undefined;
-    const t = window.setTimeout(() => document.getElementById('faq')?.scrollIntoView({ block: 'start' }), 150);
-    return () => window.clearTimeout(t);
-  }, []);
+  useHashScroll('faq');
   return (
     <section id="faq" className="sli-faq">
       <h2>Frequently asked questions</h2>
@@ -135,12 +163,7 @@ const Check = () => (
 
 const RefundBanner = () => (
   <div className="sli-refund">
-    <span className="sli-refund-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-        <path d="m9 12 2 2 4-4" />
-      </svg>
-    </span>
+    <span className="sli-refund-icon"><ShieldIcon size={18} /></span>
     <div>
       <b>Fewer than 2 issues found? Full refund.</b>
       <p>If your full report doesn&rsquo;t find at least two issues holding your listing back, you get every penny back.</p>
@@ -270,73 +293,78 @@ export const SellerPricingPage = ({ base }: { base: '/assess' | '/rm' }) => {
   );
 };
 
-export const SellerHowItWorksPage = ({ base }: { base: '/assess' | '/rm' }) => {
-  usePageMeta({
-    title: 'How It Works | Havlo StaleListings',
-    description: 'Paste your Rightmove or Zoopla link, get your free Saleability Score, then unlock a full report with a clear plan to work through with your current agent.',
-  });
-  const { nav, landing } = useSellerPage(base);
+// ── How it works: the section after the seller page's three feature boxes ──
+
+const icon = (d: string[]) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d.map((path) => <path key={path} d={path} />)}
+  </svg>
+);
+const LinkIcon = () => icon(['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71']);
+const ChartIcon = () => icon(['M3 3v18h18', 'm7 15 4-5 3 3 5-6']);
+const EyeIcon = () => icon(['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z']);
+const UnlockIcon = () => icon(['M5 11h14v10H5z', 'M8 11V7a4 4 0 0 1 7.9-1']);
+const HouseIcon = () => icon(['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5']);
+
+export const SellerHowItWorks = () => {
+  useHashScroll('how-it-works');
   const p = price();
-  const steps = [
-    {
-      title: 'Paste your listing link',
-      text: 'Copy the link to your property on Rightmove or Zoopla and paste it in to start your analysis. No account or card needed.',
-    },
-    {
-      title: 'Get personalised selling insights',
-      text: 'We analyse your home against property data, buyer trends and similar listings nearby to show you what could improve your sale. Your free preview, with your Saleability Score, is ready within 5 minutes.',
-    },
-    {
-      title: 'Improve your chances of a faster sale',
-      text: `Get your full report the moment you unlock it, with clear recommendations you can act on straight away with your current estate agent. The full report is ${p}, a one-off payment.`,
-    },
-  ];
   return (
-    <div className="slw-page slw-ads">
-      <Header nav={nav} />
-      <main className="sli-main">
-        <section className="sli-hero">
-          <h1>How Havlo StaleListings <span className="slw-accent">works</span></h1>
-          <p>Home not selling? Find out exactly what&rsquo;s putting buyers off, and what to change, so you can sell faster without switching agents.</p>
-        </section>
-
-        <section className="sli-steps">
-          {steps.map((s, i) => (
-            <div key={s.title} className="sli-step">
-              <span className="sli-step-pill">Step {i + 1}</span>
-              <h2>{s.title}</h2>
-              <p>{s.text}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="sli-includes">
-          <h2>What your full report includes</h2>
-          <ul>
-            <li><Check /> Why your home may have remained unsold</li>
-            <li><Check /> The changes most likely to improve its chances, in order of what matters most</li>
-            <li><Check /> A practical 30-day action plan</li>
-            <li><Check /> Built to share with your current agent</li>
-          </ul>
-          <p className="sli-index-line">Havlo StaleListings runs on the Havlo Index, our own scoring model. It finds out why your listing isn&rsquo;t selling, then gives you a clear plan to get it moving again.</p>
-        </section>
-
-        <div className="sli-narrow"><RefundBanner /></div>
-
-        <section className="sli-cta">
-          <h2>See what&rsquo;s holding your sale back. <span className="slw-accent">Free.</span></h2>
-          <div className="sli-cta-actions">
-            <a className="sli-btn" href={`${landing}#listing-link`}>Get My Free Preview</a>
-            {nav && <a className="sli-btn sli-btn-light" href={nav.pricing}>See pricing</a>}
+    <section id="how-it-works" className="sli-how">
+      <div className="sli-how-head">
+        <div>
+          <p className="sli-eyebrow"><i />How it works</p>
+          <h2>From listing link to a clear plan in <span className="slw-accent">four steps.</span></h2>
+        </div>
+        <p>No forms, no calls, no switching agents. Just paste your link and see what&rsquo;s holding your sale back.</p>
+      </div>
+      <div className="sli-how-grid">
+        <div className="sli-how-card">
+          <div className="sli-how-top"><LinkIcon /><span>01</span></div>
+          <h3>Paste your listing link</h3>
+          <p>Copy your Rightmove or Zoopla link into the box. It takes 15 seconds.</p>
+        </div>
+        <div className="sli-how-card">
+          <div className="sli-how-top"><ChartIcon /><span>02</span></div>
+          <h3>The Havlo Index gets to work</h3>
+          <p>Our own scoring model checks your listing against the market and competing homes nearby.</p>
+        </div>
+        <div className="sli-how-card">
+          <div className="sli-how-top"><EyeIcon /><span>03</span></div>
+          <h3>See your free preview</h3>
+          <span className="sli-tag sli-tag-free">Free</span>
+          <p>Within 5 minutes, get your Saleability Score and the main things weakening your buyer appeal. No card needed.</p>
+        </div>
+        <div className="sli-how-card sli-how-card-paid">
+          <div className="sli-how-top"><UnlockIcon /><span>04</span></div>
+          <h3>Unlock your full report</h3>
+          <span className="sli-tag sli-tag-paid">{p}</span>
+          <p>Why it hasn&rsquo;t sold, the changes most likely to help, and a 30-day action plan. Ready instantly.</p>
+        </div>
+      </div>
+      <div className="sli-how-notes">
+        <div className="sli-how-note">
+          <span className="sli-how-note-icon"><HouseIcon /></span>
+          <div>
+            <b>Not listed yet?</b>
+            {/* This page takes listing links only: the address check is on /stale-listings/seller. */}
+            <p><a href="/stale-listings/seller">Enter your property address instead.</a> Our property team reviews your home and your report is ready within 3 days.</p>
           </div>
-          <PreviewPriceNote />
-        </section>
-      </main>
-      <Footer />
-      <WizardStyles />
-      <SellerInfoStyles />
-    </div>
+        </div>
+        <RefundBanner />
+      </div>
+      <div className="sli-how-cta">
+        <a className="sli-btn" href="#listing-link" onClick={goToLinkBox}>Get My Free Preview</a>
+        <PreviewPriceNote />
+      </div>
+    </section>
   );
+};
+
+/** The old /…/how-it-works address: the section on the seller page. */
+export const SellerHowItWorksRedirect = ({ base }: { base: '/assess' | '/rm' }) => {
+  const { landing } = useSellerPage(base);
+  return <Navigate to={{ pathname: landing, hash: '#how-it-works' }} replace />;
 };
 
 export const SellerInfoStyles = () => (
@@ -344,6 +372,33 @@ export const SellerInfoStyles = () => (
     .sli-preview-note{margin:12px 0 0;text-align:center;font-family:'Inter',sans-serif;font-size:14px;color:#334155}
     .sli-preview-note b{color:#202124}
     .sli-preview-note b.slw-accent{color:#A409D2}
+    .sli-refund-line{margin:6px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:#15803d}
+    .sli-tag{display:inline-block;border-radius:999px;padding:2px 8px;font:700 11px/1.5 'Inter',sans-serif;vertical-align:1px}
+    .sli-tag-paid{background:#f3e3fb;color:#8a07b0}
+    .sli-tag-free{background:#e7f7ec;color:#15803d;text-transform:uppercase;letter-spacing:.04em}
+    .slw-nav a.slw-nav-current{color:#A409D2}
+    .sli-how{padding:24px 4px 80px;scroll-margin-top:24px}
+    .sli-how-head{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+    .sli-how-head>p{max-width:360px;margin:0;font-size:15px;line-height:1.55;color:#334155}
+    .sli-eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:700 12px 'Inter',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#334155}
+    .sli-eyebrow i{width:8px;height:8px;border-radius:50%;background:#16a34a}
+    .slw-page.slw-ads .sli-how h2{font-size:40px;margin:0;max-width:620px}
+    .sli-how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:40px 0 0}
+    .sli-how-card{border:1px solid #e5e5ea;border-radius:18px;padding:22px;background:#fff}
+    .sli-how-card-paid{border:1.5px solid #A409D2;background:#fbf6fe}
+    .sli-how-top{display:flex;justify-content:space-between;align-items:center;color:#A409D2;margin-bottom:20px}
+    .sli-how-top span{font:800 28px 'Plus Jakarta Sans','Inter',sans-serif;color:#e8cff3;letter-spacing:-0.02em}
+    .slw-page.slw-ads .sli-how-card h3{font-size:17px;margin:0 0 8px}
+    .sli-how-card .sli-tag{margin:0 0 10px}
+    .sli-how-card p{margin:0;font-size:14px;line-height:1.55;color:#334155}
+    .sli-how-notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 0}
+    .sli-how-note{display:flex;gap:14px;align-items:flex-start;background:#f5f3fa;border-radius:14px;padding:16px 20px}
+    .sli-how-note-icon{color:#A409D2;flex-shrink:0;margin-top:1px}
+    .sli-how-note b{font-size:14px;color:#1F1F1E}
+    .sli-how-note p{margin:2px 0 0;font-size:13px;line-height:1.5;color:#334155}
+    .sli-how-note a{color:inherit}
+    .sli-how-notes .sli-refund{align-items:flex-start}
+    .sli-how-cta{text-align:center;margin:40px 0 0}
     .sli-main{width:min(calc(100% - 32px),1040px);margin:0 auto;padding:64px 0 88px;flex:1}
     .sli-hero{text-align:center;max-width:760px;margin:0 auto}
     .sli-hero h1{font-size:52px;margin:0}
@@ -357,8 +412,8 @@ export const SellerInfoStyles = () => (
     .sli-plan-price span{font-size:13px;color:#64748b}
     .sli-plan-lead{font-size:14px;color:#334155;margin:10px 0 0}
     .sli-plan ul{list-style:none;padding:0;margin:18px 0 24px;display:flex;flex-direction:column;gap:12px;font-size:14px;color:#202124;flex:1}
-    .sli-plan li,.sli-includes li{display:flex;gap:10px;align-items:flex-start}
-    .sli-plan li svg,.sli-includes li svg{flex-shrink:0;margin-top:3px;color:#16a34a}
+    .sli-plan li{display:flex;gap:10px;align-items:flex-start}
+    .sli-plan li svg{flex-shrink:0;margin-top:3px;color:#16a34a}
     .sli-plan-main li svg{color:#A409D2}
     .sli-btn{display:inline-flex;align-items:center;justify-content:center;background:#0a0a0a;color:#fff;border:1.5px solid #0a0a0a;border-radius:8px;padding:14px 22px;font:600 15px 'Inter',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
     .sli-btn-light{background:#fff;color:#0a0a0a}
@@ -387,16 +442,6 @@ export const SellerInfoStyles = () => (
     .sli-cta-label{font-weight:700;font-size:14px;margin:24px 0 10px;color:#202124}
     .sli-cta-form{display:flex;gap:10px}
     .sli-cta-form input{flex:1;min-width:0;border:none;background:#f1f1f4;border-radius:8px;padding:14px 16px;font:15px 'Inter',sans-serif}
-    .sli-cta-actions{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
-    .sli-steps{display:flex;flex-direction:column;gap:20px;margin:56px auto 0;max-width:820px}
-    .sli-step{background:#f3f3f6;border-radius:24px;padding:32px 36px}
-    .sli-step-pill{display:inline-block;background:#0a0a0a;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700}
-    .slw-page.slw-ads .sli-step h2{font-size:30px;margin:20px 0 12px}
-    .sli-step p{margin:0;font-size:17px;line-height:1.55;color:#202124;max-width:640px}
-    .sli-includes{max-width:820px;margin:56px auto 0}
-    .slw-page.slw-ads .sli-includes h2{font-size:28px;margin:0 0 20px}
-    .sli-includes ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px;font-size:16px;color:#202124}
-    .sli-index-line{margin:28px 0 0;font-size:15px;line-height:1.55;color:#334155}
     .sli-faq{max-width:820px;margin:24px auto 0;padding:0 0 16px;scroll-margin-top:32px}
     .slw-page.slw-ads .sli-faq h2{font-size:34px;text-align:center;margin:0 0 28px}
     .sli-faq-list{border-top:1px solid #e5e5ea}
@@ -408,11 +453,13 @@ export const SellerInfoStyles = () => (
     @media (max-width:760px){
       .sli-main{padding-top:40px}
       .sli-hero h1{font-size:36px}
-      .sli-plans,.sli-wait-grid{grid-template-columns:1fr}
+      .sli-plans,.sli-wait-grid,.sli-how-notes{grid-template-columns:1fr}
+      .sli-how-head{flex-direction:column;align-items:flex-start;gap:16px}
+      .slw-page.slw-ads .sli-how h2{font-size:30px}
+      .sli-how-grid{grid-template-columns:1fr 1fr;gap:12px}
+      .sli-how-card{padding:18px}
       .sli-wait-grid{gap:24px}
       .slw-page.slw-ads .sli-wait h2,.slw-page.slw-ads .sli-cta h2,.slw-page.slw-ads .sli-faq h2{font-size:28px}
-      .sli-step{padding:24px 20px}
-      .slw-page.slw-ads .sli-step h2{font-size:24px}
       .sli-cta-form{flex-direction:column}
       .sli-stats-card .slw-stats{gap:20px}
     }
