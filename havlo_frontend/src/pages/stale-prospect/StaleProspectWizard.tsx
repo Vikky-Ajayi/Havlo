@@ -1077,7 +1077,8 @@ const MoneyBackGuarantee = () => (
     </span>
     <div>
       <b>Money-back guarantee</b>
-      <p>If we don&rsquo;t identify at least one actionable improvement for your property listing, we&rsquo;ll give you a full refund.</p>
+      {/* The design's wording (Dec 2026), as on the seller pages and pricing page. */}
+      <p>If your full report doesn&rsquo;t find at least two issues holding your listing back, you get every penny back.</p>
     </div>
   </div>
 );
@@ -1121,12 +1122,15 @@ const PaymentStep = ({
   error,
   expert = false,
   reassure = false,
+  guarantee = false,
   codeLink = false,
 }: {
   /** The /offer page's expert-reviewed report: say so, and when it comes. */
   expert?: boolean;
   /** /assess/seller: the money-back guarantee, listings-assessed count and sample page. */
   reassure?: boolean;
+  /** The money-back guarantee on its own: /rm/seller's checkout (Dec 2026). */
+  guarantee?: boolean;
   /** /assess/seller and /assess/campaign (the marketing team, Dec 2026): no
    * promo-code box beside Card, which sent people looking for a code before
    * paying. A small "Have a code?" link opens a screen of its own for it. */
@@ -1260,7 +1264,7 @@ const PaymentStep = ({
             <div><span>{expert ? 'Expert Review & Recommendation' : 'Havlo Property Assessment'}</span><b><OfferPrice prospect={prospect} /></b></div>
             <div className="slw-payment-total"><span>Total due today</span><b>{formatGbp(price)}</b></div>
             {/* Right under the total, where people decide (the marketing team, Dec 2026). */}
-            {reassure && <MoneyBackGuarantee />}
+            {(reassure || guarantee) && <MoneyBackGuarantee />}
           </div>
         </div>
       </div>
@@ -2865,6 +2869,7 @@ export const StaleProspectWizard = ({
               error={error}
               expert={expert}
               reassure={reassureAtCheckout}
+              guarantee={!!sellerNav}
               codeLink={ads === 'owner' && (channel === 'meta' || channel === 'campaign')}
             />
           )}
