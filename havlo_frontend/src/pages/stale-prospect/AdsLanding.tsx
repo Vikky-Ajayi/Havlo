@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { getAdsSummary, requestUrlReminder, type AdsAudience, type AdsChannel, type AdsSummary, type ManualListingDetails } from './api';
 import { formatGbp, reportReady, type ProspectPreview } from './types';
 import { WatchRightmoveLinkVideo } from './RightmoveLinkVideo';
+import { takeListingPrefill } from './SellerInfo';
 
 // Ads landing pages, Meta (/assess/seller, /assess/agent) and Google
 // (/g/seller, /g/agent): the /check
@@ -182,6 +183,7 @@ export const AdsListingForm = ({
   error,
   welcomeName,
   manual,
+  note,
 }: {
   audience: AdsAudience;
   channel?: AdsChannel;
@@ -191,9 +193,12 @@ export const AdsListingForm = ({
   welcomeName?: string;
   /** Set when the Zoopla link just sent couldn't be read. */
   manual?: { url: string; message: string } | null;
+  /** Shown straight under the box (the seller pages' "Your preview is free" line). */
+  note?: ReactNode;
 }) => {
   // The form is rebuilt while the listing is being read: a Zoopla link we couldn't read comes back with it.
-  const [url, setUrl] = useState(manual?.url ?? '');
+  // A link typed on the pricing page (SellerInfo.tsx) starts in the box.
+  const [url, setUrl] = useState(() => manual?.url ?? takeListingPrefill());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const text = ADS_COPY[audience];
 
@@ -232,6 +237,7 @@ export const AdsListingForm = ({
           {loading ? 'Assessing…' : text.button}
         </button>
       </form>
+      {note}
       {/* In place of the "Your property URL is the link to…" hint: the 15-second
           video shows where to find it (RightmoveLinkVideo.tsx). */}
       <WatchRightmoveLinkVideo onPasteLink={() => inputRef.current?.focus()} />

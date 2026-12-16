@@ -56,7 +56,7 @@ const faqItems = [
   ['2. Which properties should I submit?', 'Properties that are:\n• 90+ days on market\n• Receiving low enquiry levels\n• At risk of withdrawal\n• Experiencing vendor frustration\n• Struggling despite price reductions'],
   ['3. Will you contact my vendor?', 'No. We work exclusively through the appointed estate agent.\nYour client relationship remains entirely yours.'],
   ['4. What does the assessment include?', 'Every assessment includes:\n• Pricing review\n• Photography review\n• Listing description review\n• Competition benchmarking\n• Buyer appeal analysis\n• Recovery recommendations'],
-  ['5. How quickly will I receive the report?', 'Most reports are delivered within 24-72 hours.\nPriority turnaround is available for urgent instructions.'],
+  ['5. How quickly will I receive the report?', 'Reports for live listings are ready instantly, powered by the Havlo Index. For properties that aren’t listed yet, our property team reviews the home using its address, which takes up to 3 days.'],
   ['6. Do you replace estate agents?', 'No. Havlo supports estate agents by providing independent listing intelligence and recovery recommendations.\nYou remain the appointed agent throughout.'],
   ['7. Can I submit multiple listings?', 'Yes. Many agencies use Havlo across several stale listings.\nAgency packages are available for regular users.'],
   ['8. How can Havlo help me retain instructions?', 'Our reports provide evidence-based recommendations that help support vendor conversations, improve confidence, and create a clear recovery plan for underperforming listings.'],

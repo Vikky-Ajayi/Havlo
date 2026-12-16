@@ -128,28 +128,30 @@ const AgentIcon = () => (
 );
 
 /* ─── DATA ─── */
+// The full-report price shown in the answers: £29 until 31 Dec 2026, then the usual price (lib/yearEnd.ts).
+const FAQ_PRICE = `£${reportPrice(USUAL_PRICE)}`;
 const ALL_FAQS = [
-  { q: '1. What is Stale Listings?', a: 'Stale Listings helps homeowners identify what may be slowing down their home sale, with\npersonalized recommendations powered by property data and experienced local agent insights.' },
-  { q: '2. Who is this for?', a: 'The platform is designed for:\n• homeowners preparing to sell\n• sellers already on the market\n• homeowners whose listings have gone stale\n• anyone wanting a second opinion on their sale strategy' },
-  { q: '3. How does it work?', a: 'Simply enter your property details or upload your listing link. We analyze your home and provide\nactionable recommendations to improve buyer appeal and selling potential.' },
-  { q: '4. Do I need to switch estate agents?', a: 'No. Our recommendations are designed to work alongside your current estate agent.' },
-  { q: '5. Can I use this before listing my home?', a: 'Yes. Many homeowners use Stale Listings before going live to avoid common listing mistakes.' },
-  { q: '6. How long does the report take?', a: 'Most reports are delivered within 6–12 hours.' },
-  { q: '7. What kind of recommendations will I receive?', a: 'Recommendations may include:\n• pricing insights\n• photo improvements\n• presentation tips\n• listing description feedback\n• buyer appeal suggestions\n• market positioning recommendations' },
-  { q: '8. Is the analysis automated or reviewed by humans?', a: 'We combine data-driven analysis with experienced local property expertise.' },
-  { q: '9. Will you contact my estate agent?', a: 'No, unless you specifically request it.' },
-  { q: '10. What if my home is already listed?', a: "That's completely fine. The platform is specifically designed to help improve active listings." },
-  { q: '11. Can this help if my home has been on the market for months?', a: 'Yes. Many sellers use Stale Listings to identify overlooked issues affecting buyer interest.' },
-  { q: '12. Do you guarantee my home will sell faster?', a: "No platform can guarantee a sale, but our goal is to help you improve your home's appeal and reduce avoidable listing mistakes." },
-  { q: '13. What property websites do you support?', a: 'We currently support listings from major UK property portals including Rightmove and Zoopla.' },
-  { q: '14. How detailed is the report?', a: 'Each report is personalized to your property and includes practical, actionable recommendations you can implement immediately.' },
-  { q: '15. Is my information kept private?', a: 'Yes. Your property information and report details are kept confidential.' },
-  { q: '16. Can I get another report after making changes?', a: 'Yes. You can request an updated analysis after implementing our recommendations.' },
-  { q: '17. Do you work across the UK?', a: 'Yes. We support homeowners across the UK.' },
-  { q: '18. Is this only for expensive homes?', a: 'No. Our insights are designed for properties across different budgets and markets.' },
-  { q: '19. Why shouldn\'t I rely only on my estate agent?', a: 'Estate agents often manage multiple listings at once. Stale Listings provides an additional layer of focused analysis to help uncover issues that may otherwise be overlooked.' },
-  { q: '20. What makes Stale Listings different?', a: 'We combine property data, buyer behaviour insights, and experienced local expertise to help homeowners make smarter selling decisions — without changing agents.' },
-  { q: '21. Can estate agents use Stale Listings?', a: 'Yes. Estate agents can use Stale Listings to gain additional insights, strengthen listing performance, and provide more value to their clients. Our recommendations are designed to support agents, not replace them.' },
+  { q: '1. What is Havlo StaleListings?', a: `Havlo StaleListings shows you why your home isn’t selling and what to do about it. Paste your listing link and you’ll get a free Saleability Score, then unlock a full report with clear recommendations and a 30-day action plan for ${FAQ_PRICE}.` },
+  { q: '2. Who is this for?', a: 'Havlo StaleListings is for:\n• homeowners getting ready to sell\n• sellers already on the market\n• homeowners whose listings have gone stale\n• anyone who wants a second opinion on how they’re selling' },
+  { q: '3. How does it work?', a: 'Paste your Rightmove or Zoopla listing link. We check your home against the market and show you what’s putting buyers off and what to change to improve your chances of selling.' },
+  { q: '4. Do I need to switch estate agents?', a: 'No. Our recommendations work alongside your current estate agent. You don’t need to change anything about who’s selling your home.' },
+  { q: '5. Can I use this before listing my home?', a: 'Yes. Many homeowners use Havlo StaleListings before they go live, to fix common listing mistakes before buyers see them. If your home isn’t listed yet, just give us your property address and we’ll run a manual check instead. Pre-listing reports take up to 3 days.' },
+  { q: '6. How long does the report take?', a: 'Your free preview is ready within 5 minutes, and your full report is available the moment you unlock it. If your home isn’t listed yet, your pre-listing report takes up to 3 days.' },
+  { q: '7. What kind of recommendations will I receive?', a: 'Clear, practical changes based on how your listing compares with the market, in order of what’s most likely to make a difference. Everything is specific to your property, not generic advice.' },
+  { q: '8. Is the analysis automated or reviewed by humans?', a: 'Both, depending on where you are in your sale. If your home is already listed, the Havlo Index (our own scoring model built to work out why listings don’t sell) analyses it automatically, so your report is ready instantly. If you haven’t listed yet, our property team reviews your home personally using your address, which takes up to 3 days.' },
+  { q: '9. Will you contact my estate agent?', a: 'No. We never contact your agent, buyers or anyone else about your property. Your report is for you, and you decide whether to share it.' },
+  { q: '10. What if my home is already listed?', a: 'That’s who Havlo StaleListings is built for. Paste your live listing link and we’ll show you how it’s performing against competing homes and what to change.' },
+  { q: '11. Can this help if my home has been on the market for months?', a: 'Yes. The longer a home sits, the more buyers assume something’s wrong. The report shows what’s likely holding it back, so you can make changes that give your listing a fresh start, instead of just cutting the price again.' },
+  { q: '12. Do you guarantee my home will sell faster?', a: 'No one can honestly guarantee a sale, because it depends on the market, buyers and the choices you make. What we do guarantee is that if your full report doesn’t find at least two issues holding your listing back, you get a full refund.' },
+  { q: '13. What property websites do you support?', a: 'Rightmove and Zoopla. Most UK homes for sale are listed on at least one of them.' },
+  { q: '14. How detailed is the report?', a: 'Detailed enough to act on. You’ll see why your home may not have sold, the changes most likely to improve its chances, and a practical 30-day action plan you can work through with your agent.' },
+  { q: '15. Is my information kept private?', a: 'Yes. We only use your information to produce your report, and we never share it with your agent or anyone else.' },
+  { q: '16. Can I get another report after making changes?', a: 'Yes. Once you’ve made changes, run your listing again to see how your score has moved. A new full report costs £25.' },
+  { q: '17. Do you work across the UK?', a: 'Yes. Havlo StaleListings works for any property listed on Rightmove or Zoopla in England, Scotland, Wales and Northern Ireland.' },
+  { q: '18. Is this only for expensive homes?', a: 'No. Every home, from a one-bed flat to a family house, competes for the same buyers’ attention. The report compares you with similar homes in your price range, so it’s relevant whatever your home is worth.' },
+  { q: '19. Why shouldn\'t I rely only on my estate agent?', a: 'Your agent is valuable, but they’re juggling many listings and have a reason to keep you upbeat. Havlo StaleListings gives you an independent second opinion based on the market right now, so you can have a better-informed conversation with them.' },
+  { q: '20. What makes Havlo StaleListings different?', a: `Most tools tell you what your home is worth. Havlo StaleListings tells you why it isn’t selling and what to do about it. You get a free score straight away, a clear action plan for ${FAQ_PRICE}, and a refund if we don’t find at least two issues, all without switching agents.` },
+  { q: '21. Can estate agents use Havlo StaleListings?', a: 'Yes. Agents use Havlo StaleListings to review slow-moving listings and give vendors a clear plan. Contact us about agent access.' },
 ];
 
 const TESTIMONIALS = [
@@ -202,7 +204,7 @@ const ASSESSMENT_CATEGORIES = [
   {
     name: 'Property Presentation',
     icon: PresentationIcon,
-    items: ['Human estate agent review', 'Home presentation & staging recommendations'],
+    items: ['First-impression check: how your listing looks to buyers scrolling Rightmove', 'Presentation and staging recommendations'],
   },
   {
     name: 'Action Plan',
@@ -249,10 +251,8 @@ export type SellLandingStart = {
 // What changes on /sell: the funnel needs a live Rightmove listing and opens
 // the full report as soon as it's paid for.
 const SELL_FAQ_ANSWERS: Record<string, string | null> = {
-  '3. How does it work?': 'Paste the link to your Rightmove or Zoopla listing. We analyse your home and show what may be holding your sale back, with\nactionable recommendations to improve buyer appeal and selling potential.',
   '5. Can I use this before listing my home?': null,
   '6. How long does the report take?': 'Your free first scan takes under a minute, and your full report opens as soon as you unlock it.',
-  '13. What property websites do you support?': 'We currently read Rightmove and Zoopla listings.',
 };
 
 const SELL_FAQS = ALL_FAQS.flatMap((faq) => {
@@ -268,7 +268,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
     canonical: 'https://www.heyhavlo.com/sell',
   } : {
     title: 'Is Your Property Not Selling? Get a Free Listing Audit | Havlo',
-    description: 'Find out exactly why your property isn\'t selling. Stale Listings by Havlo gives you an expert review, pricing analysis, and action plan to attract buyers again.',
+    description: 'Find out exactly why your property isn\'t selling. Stale Listings by Havlo gives you a Saleability Score, pricing analysis, and an action plan to attract buyers again.',
     canonical: 'https://www.heyhavlo.com/stale-listings',
   });
   const navigate = useNavigate();
@@ -1332,7 +1332,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
                 <span style={{ color:PURPLE }}>on the Market</span>
               </h1>
               <p className="sl-hero-desc text-justify" style={{ fontFamily:'Inter, sans-serif', fontSize:16, fontWeight:400, color:'#000000', lineHeight:'150%', letterSpacing:'-0.02em', margin:0 }}>
-                {sell ? 'If your home is already on the market, get' : 'Whether you\'re preparing to sell or already on the market, get'} personalised insights combining data-driven analysis with experienced local agent expertise to help your home sell faster — all while working with your current agent, no switching required.
+                Home not selling? Find out exactly what&rsquo;s putting buyers off, and what to change, so you can sell faster without switching agents.
               </p>
             </div>
 
@@ -1446,7 +1446,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
           >
             {[
               { Icon: HouseIcon, title:'Spot What Buyers Notice', titleClass:'sl-feature-title-large', desc:'Uncover the small issues that can reduce buyer interest and slow down your sale.' },
-              { Icon: BulbIcon, title:'Expert-Backed Selling Insights', titleClass:'sl-feature-title-small', desc:'Combine data-driven analysis with experienced local property expertise.' },
+              { Icon: BulbIcon, title:'Smart Selling Insights', titleClass:'sl-feature-title-small', desc:'See exactly what’s putting buyers off and what to fix first, based on how your listing performs against the market.' },
               { Icon: HandshakeIcon, title:'Works With Your Current Agent', titleClass:'sl-feature-title-small', desc:'Use our recommendations alongside your existing estate agent, no switching required.' },
             ].map(({ Icon, title, titleClass, desc }, i) => (
               <div key={i} className="sl-feature-item" style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:50, flex:'1 0 0' }}>
@@ -1496,14 +1496,14 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
               <span style={{ color:'#FFF', fontFamily:'Inter, sans-serif', fontSize:16, fontWeight:700, letterSpacing:'-0.02em' }}>Step 2</span>
             </div>
             <div className="sl-step-copy">
-              <div className="sl-step-title" style={{ fontFamily:'"Plus Jakarta Sans", sans-serif', fontWeight:700, fontSize:40, color:'#1F1F1E', letterSpacing:'-0.03em', lineHeight:'120%' }}>Get personalized selling insights</div>
-              <div className="sl-step-desc" style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:20, color:'#000000', letterSpacing:'-0.03em', lineHeight:'150%', maxWidth:580 }}>We analyse your home using property data, buyer trends, and experienced local agent expertise to uncover what could improve your sale.</div>
+              <div className="sl-step-title" style={{ fontFamily:'"Plus Jakarta Sans", sans-serif', fontWeight:700, fontSize:40, color:'#1F1F1E', letterSpacing:'-0.03em', lineHeight:'120%' }}>Get personalised selling insights</div>
+              <div className="sl-step-desc" style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:20, color:'#000000', letterSpacing:'-0.03em', lineHeight:'150%', maxWidth:580 }}>We analyse your home against property data, buyer trends and similar listings nearby to show you what could improve your sale.</div>
             </div>
             <div className="sl-step-float sl-step-float--insights" style={{ position:'absolute', right:-144, top:40, width:679, padding:32, display:'flex', flexDirection:'column', gap:32, borderRadius:32, border:'1px solid rgba(0,0,0,0.10)', background:'#FFFFFF', zIndex:3, boxSizing:'border-box' }}>
               {[
                 { Icon: PropertyDataIcon, title:'Property data', sub:'Pricing trends & comparables' },
                 { Icon: BuyerTrendsIcon, title:'Buyer trends', sub:'What buyers are searching for' },
-                { Icon: AgentIcon, title:'Local agent expertise', sub:'Human insight, not just algorithms' },
+                { Icon: AgentIcon, title:'Similar listings nearby', sub:'How competing homes compare' },
               ].map(({ Icon, title, sub }, i) => (
                 <div key={i} className="sl-step-float-row sl-step-float-row--insight">
                   <Icon />
@@ -1523,7 +1523,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
             </div>
             <div className="sl-step-copy">
               <div className="sl-step-title" style={{ fontFamily:'"Plus Jakarta Sans", sans-serif', fontWeight:700, fontSize:40, color:'#1F1F1E', letterSpacing:'-0.03em', lineHeight:'120%' }}>Improve your chances of a faster sale</div>
-              <div className="sl-step-desc" style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:20, color:'#000000', letterSpacing:'-0.03em', lineHeight:'150%', maxWidth:661 }}>{sell ? 'Unlock your full report straight away, with actionable recommendations you can implement alongside your current estate agent.' : 'Receive your expert report within 6–12 hours, with actionable recommendations you can implement alongside your current estate agent.'}</div>
+              <div className="sl-step-desc" style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:20, color:'#000000', letterSpacing:'-0.03em', lineHeight:'150%', maxWidth:661 }}>Get your full report the moment you unlock it, with clear recommendations you can act on straight away with your current estate agent.</div>
             </div>
             <div className="sl-step-float sl-step-float--report" style={{ position:'absolute', right:-192, bottom:0, width:679, padding:32, display:'flex', flexDirection:'column', gap:37, borderRadius:'32px 32px 0px 0px', border:'1px solid rgba(0,0,0,0.10)', background:'#FFFFFF', zIndex:3, boxSizing:'border-box' }}>
               <span className="sl-step-report-title">Your report includes</span>
@@ -1668,7 +1668,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
             Havlo Property Sale Assessment
           </h2>
           <p style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:16, color:'#000000', letterSpacing:'-0.02em', lineHeight:'150%', margin:0, textAlign:'center' }}>
-            For serious sellers wanting expert guidance to improve saleability.
+            For serious sellers who want a clear plan to improve their saleability.
           </p>
           <p
             className="sl-pricing-desc"
@@ -1705,7 +1705,7 @@ export function StaleListingsLanding({ sell }: { sell?: SellLandingStart } = {})
           </div>
 
           <p style={{ fontFamily:'Inter, sans-serif', fontWeight:400, fontSize:16, color:'#000000', letterSpacing:'-0.02em', lineHeight:'150%', margin:'16px 0 0', maxWidth:734, textAlign:'center' }}>
-            Havlo Stale Listings assessment intelligence is built around the Havlo Index, a proprietary scoring model that works out why a listing isn&rsquo;t selling, verified by human review, and turned into a plan to get it moving again.
+            Havlo StaleListings runs on the Havlo Index, our own scoring model. It finds out why your listing isn&rsquo;t selling, then gives you a clear plan to get it moving again.
           </p>
 
           <div style={{ fontFamily:'"Plus Jakarta Sans", sans-serif', fontSize:32, letterSpacing:'-0.02em', lineHeight:'120%', marginTop:8 }}>

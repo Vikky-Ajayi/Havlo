@@ -67,7 +67,7 @@ const BadgePlanIcon = () => (
 );
 
 const heroBadges = [
-  { icon: BadgeCheckIcon, title: 'Human Verified', sub: 'Every listing reviewed' },
+  { icon: BadgeCheckIcon, title: 'Market compared', sub: 'Benchmarked against nearby homes' },
   { icon: BadgeScoreIcon, title: 'Proprietary scoring', sub: 'The Havlo Index' },
   { icon: BadgePlanIcon, title: 'Actionable plans', sub: 'Get listings moving again' },
 ];
@@ -92,16 +92,15 @@ const methodSteps = [
     ],
   },
   {
-    title: 'Human review, in-house metrics',
+    title: 'Stress-tested against in-house metrics',
     icon: Eye,
     desc: [
-      'A Havlo reviewer cross-references the Index',
-      'score against listing-quality metrics we’ve',
-      'developed in-house — built from patterns',
-      'across every stale listing we’ve assessed — to',
-      'confirm exactly what’s losing buyers and rule',
-      'out the false positives an algorithm alone would',
-      'flag.',
+      'Every Index score is cross-referenced against',
+      'listing-quality metrics we’ve developed in-',
+      'house, built from patterns across every stale',
+      'listing we’ve assessed. This confirms exactly',
+      'what’s losing buyers and rules out false',
+      'positives before anything reaches your plan.',
     ],
   },
   {
@@ -251,9 +250,9 @@ export const StaleListingsHome = () => {
             </h1>
             <p className="slh-hero-desc">
               <Lines lines={[
-                'Havlo Stale Listings is a property intelligence built around the Havlo Index',
-                '— a proprietary scoring model that works out why a listing isn’t selling,',
-                'verified by human review, and turned into a plan to get it moving again',
+                'Havlo StaleListings is a property intelligence tool built around the Havlo',
+                'Index, a proprietary scoring model that works out why a listing isn’t selling,',
+                'backed by 300+ market signals, and turned into a plan to get it moving again.',
               ]} />
             </p>
             <div className="slh-hero-actions">
@@ -322,12 +321,12 @@ export const StaleListingsHome = () => {
               <h3>A proprietary model, not a public checklist.</h3>
               <p className="slh-approach-desc">
                 <Lines lines={[
-                  'Havlo scores every listing against the Havlo Index — a weighted model',
+                  'Havlo scores every listing against the Havlo Index, a weighted model',
                   'we’ve built and refined in-house across every stale listing we’ve assessed.',
-                  'It’s not a generic portal score anyone can look up: the weightings,',
-                  'thresholds, and pattern library are ours, tuned on real UK sale outcomes. A',
-                  'Havlo reviewer then checks the Index output against the actual listing and',
-                  'turns it into a short, actionable plan.',
+                  'It’s not a generic portal score anyone can look up. The weightings,',
+                  'thresholds and pattern library are ours, tuned on real UK sale outcomes.',
+                  'The Index then turns those findings into a short, actionable plan for your',
+                  'listing.',
                 ]} />
               </p>
               <div className="slh-approach-grid">
@@ -345,15 +344,15 @@ export const StaleListingsHome = () => {
                   </p>
                 </article>
                 <article>
-                  <h4>Human review</h4>
+                  <h4>Verified fixes</h4>
                   <p>
                     <Lines lines={[
-                      'A reviewer cross-checks the',
-                      'Index score using our own in-',
-                      'house developed listing',
-                      'metrics, then confirms the',
-                      'actual, implementable fix —',
-                      'not just a flag.',
+                      'Every Index score is cross-',
+                      'checked against our in-house',
+                      'listing metrics, then turned',
+                      'into a specific fix you can',
+                      'actually make, not just a',
+                      'flag.',
                     ]} />
                   </p>
                 </article>
@@ -372,9 +371,10 @@ export const StaleListingsHome = () => {
             </h2>
             <p className="slh-body slh-method-head-desc">
               <Lines lines={[
-                'Three interlocking stages — raw signal is weighted into a scored diagnosis',
-                'by the Index, then stress-tested by human review before a plan ever reaches',
-                'you. Replicating one stage without the other two just gets you a guess',
+                'Three interlocking stages. Raw signals are weighted into a scored diagnosis',
+                'by the Index, then stress-tested against our in-house listing metrics before',
+                'a plan ever reaches you. Copy one stage without the other two and you just',
+                'get a guess.',
               ]} />
             </p>
           </div>

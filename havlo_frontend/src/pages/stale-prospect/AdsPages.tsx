@@ -4,6 +4,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { markPromoVisitor } from '../../lib/consent';
 import { getProspectPreview, type AdsAudience, type AdsChannel } from './api';
 import { Footer, Header, Spinner, StaleProspectWizard, WizardStyles } from './StaleProspectWizard';
+import { SellerHowItWorksPage, SellerPricingPage } from './SellerInfo';
 
 // Ads landing pages. See AdsLanding.tsx for what differs from /check. The
 // same pages run for Meta (/assess/...) and Google (/g/...);
@@ -46,6 +47,9 @@ export const AdsAgentLanding = ({ channel = 'meta' }: { channel?: AdsChannel }) 
 // stays on its own address after payment.
 export const MetaAdsFunnel = () => {
   const { page } = useParams();
+  // The seller pages' How it works and Pricing (SellerInfo.tsx, Dec 2026).
+  if (page === 'pricing') return <SellerPricingPage base="/assess" />;
+  if (page === 'how-it-works') return <SellerHowItWorksPage base="/assess" />;
   if (page === 'promo') return <SellerOnlyLanding channel="promo" onVisit={markPromoVisitor} />;
   // /assess/campaign (Dec 2026): the same journey for the £29 year-end emails and
   // texts (app/services/year_end_flow.py), leads tagged campaign_seller, with
@@ -72,7 +76,12 @@ const SellerOnlyLanding = ({ channel, onVisit }: { channel: AdsChannel; onVisit?
   }, []);
   return <StaleProspectWizard ads="owner" channel={channel} />;
 };
-export const RmAdsFunnel = () => <AdsFunnel channel="rm" base="/rm" />;
+export const RmAdsFunnel = () => {
+  const { page } = useParams();
+  if (page === 'pricing') return <SellerPricingPage base="/rm" />;
+  if (page === 'how-it-works') return <SellerHowItWorksPage base="/rm" />;
+  return <AdsFunnel channel="rm" base="/rm" />;
+};
 
 const AdsFunnel = ({ channel, base }: { channel: AdsChannel; base: string }) => {
   const { page } = useParams();

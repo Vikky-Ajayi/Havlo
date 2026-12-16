@@ -19,6 +19,7 @@ import {
 } from './reportParts';
 import { readAgencyToken } from './agentSession';
 import { FactorFigures } from './FactorFigures';
+import { goToFaq, PreviewPriceNote, SellerFaq, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
 import {
   createProspectCheckout,
   downloadAgentReportPdf,
@@ -103,15 +104,19 @@ export const HandshakeIcon = () => (
   </svg>
 );
 
-export const Header = () => {
+// `nav`: the Meta and Rightmove seller pages' own How it works, Faq and
+// Pricing (SellerInfo.tsx); every other page links to /stale-listings.
+export const Header = ({ nav }: { nav?: SellerNav | null } = {}) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const links = nav ?? { howItWorks: '/stale-listings', faq: '/stale-listings', pricing: '/stale-listings' };
+  const onFaq = nav ? goToFaq : undefined;
   return (
     <header className="slw-header">
       <a href="/stale-listings" className="slw-logo-link"><img src="/stale-listings-prospect-logo.png" alt="Havlo StaleListings" className="slw-logo-mark" /></a>
       <nav className="slw-nav slw-noprint">
-        <a href="/stale-listings">How it works</a>
-        <a href="/stale-listings">Faq</a>
-        <a href="/stale-listings">Pricing</a>
+        <a href={links.howItWorks}>How it works</a>
+        <a href={links.faq} onClick={onFaq}>Faq</a>
+        <a href={links.pricing}>Pricing</a>
       </nav>
       <button
         type="button"
@@ -123,9 +128,9 @@ export const Header = () => {
       </button>
       {menuOpen && (
         <nav className="slw-mobile-nav">
-          <a href="/stale-listings">How it works</a>
-          <a href="/stale-listings">Faq</a>
-          <a href="/stale-listings">Pricing</a>
+          <a href={links.howItWorks}>How it works</a>
+          <a href={links.faq} onClick={(e) => { setMenuOpen(false); onFaq?.(e); }}>Faq</a>
+          <a href={links.pricing}>Pricing</a>
         </nav>
       )}
     </header>
@@ -354,8 +359,8 @@ const LandingStep = ({
           </div>
           <div>
             <BulbIcon />
-            <h3>Expert-Backed Selling Insights</h3>
-            <p>Combine data-driven analysis with experienced local property expertise.</p>
+            <h3>Smart Selling Insights</h3>
+            <p>See exactly what&rsquo;s putting buyers off and what to fix first, based on how your listing performs against the market.</p>
           </div>
           <div>
             <HandshakeIcon />
@@ -2092,6 +2097,10 @@ export const StaleProspectWizard = ({
   // /assess/seller's journey events for Meta (metaFunnel.ts; the marketing
   // team's tracking brief, Nov 2026), and /assess/campaign's the same way.
   const metaFunnel = ads === 'owner' && (channel === 'meta' || channel === 'campaign');
+  // The Meta and Rightmove seller pages (/assess/seller, promo, campaign,
+  // /rm/seller): their own How it works, Faq and Pricing, the free-preview
+  // line under the link box and the questions at the foot (SellerInfo.tsx).
+  const sellerNav = ads === 'owner' && channel ? sellerNavFor(channel) : null;
   // /assess/seller's checkout (£79, app/services/ads_funnel.SELLER_PRICES):
   // the money-back guarantee, listings-assessed count and a sample report page.
   const reassureAtCheckout = (ads === 'owner' && channel === 'meta') || sellerCopy;
@@ -2710,7 +2719,7 @@ export const StaleProspectWizard = ({
   if (bootLoading) {
     return (
       <div className="slw-page">
-        <Header />
+        <Header nav={sellerNav} />
         <FindingStep />
         <Footer />
         <WizardStyles />
@@ -2725,7 +2734,7 @@ export const StaleProspectWizard = ({
 
   return (
     <div className={`slw-page${isAgencyProperty ? ' slw-agent' : ''}${ads ? ' slw-ads' : ''}`}>
-      <Header />
+      <Header nav={sellerNav} />
       <div className="slw-shell">
         {step !== 'landing' && step !== 'finding' && !(review && step === 'success') && !heldForExpert && (
           <div className="slw-backrow">
@@ -2747,7 +2756,7 @@ export const StaleProspectWizard = ({
               copy={ADS_COPY[ads].copy}
               discover={ADS_COPY[ads].discover}
               value={ADS_COPY[ads].value}
-              form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} />}
+              form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} note={sellerNav ? <PreviewPriceNote /> : undefined} />}
               afterForm={expert ? (
                 <p className="slw-offer-line">
                   <span className="slw-offer-pill">Limited-time offer</span>
@@ -2757,6 +2766,7 @@ export const StaleProspectWizard = ({
               beforeStats={showRecentStrip ? <div className="slw-recent-strip"><RecentAssessmentsStrip wide /></div> : undefined}
             />
           )}
+          {step === 'landing' && sellerNav && <SellerFaq />}
           {step === 'finding' && (ads ? <AdsAnalysingStep /> : <FindingStep />)}
           {step === 'not_found' && <NotFoundStep onTryAgain={() => setStep('landing')} />}
           {review && step === 'confirm' && prospect && !showDetailsForm && waitingForReport && reportPendingStep}
@@ -2869,6 +2879,7 @@ export const StaleProspectWizard = ({
       )}
       <WizardStyles />
       {ads && <AdsStyles />}
+      {sellerNav && <SellerInfoStyles />}
       {(review || expert) && <ReviewStyles />}
     </div>
   );
