@@ -91,9 +91,6 @@ export const PreviewPriceNote = ({ refund }: { refund?: boolean }) => (
   </>
 );
 
-/** The small price tag on the paid items in "What you'll discover". */
-export const PaidTag = () => <span className="sli-tag sli-tag-paid">{price()}</span>;
-
 // ── Faq: the questions at the foot of the seller page ───────────────────────
 
 const sellerFaqs = (p: string) => [

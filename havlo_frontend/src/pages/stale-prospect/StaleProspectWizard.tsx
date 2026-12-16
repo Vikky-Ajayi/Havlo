@@ -19,7 +19,7 @@ import {
 } from './reportParts';
 import { readAgencyToken } from './agentSession';
 import { FactorFigures } from './FactorFigures';
-import { goToSection, PaidTag, PreviewPriceNote, SellerFaq, SellerHowItWorks, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
+import { goToSection, PreviewPriceNote, SellerFaq, SellerHowItWorks, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
 import {
   createProspectCheckout,
   downloadAgentReportPdf,
@@ -225,7 +225,6 @@ const LandingStep = ({
   copy,
   form,
   discover,
-  discoverTags,
   value,
   afterForm,
   beforeStats,
@@ -245,8 +244,6 @@ const LandingStep = ({
   copy?: ReactNode;
   form?: ReactNode;
   discover?: string[];
-  /** A tag after some "What you'll discover" items (the seller pages' £29 on the paid ones). */
-  discoverTags?: Record<string, ReactNode>;
   value?: { heading: ReactNode; cards: { title: string; text: string }[] };
   /** Straight after the three feature boxes (the seller pages' How it works). */
   afterValue?: ReactNode;
@@ -309,7 +306,7 @@ const LandingStep = ({
         <h2 className="slw-discover-title">What you&rsquo;ll discover</h2>
         <ul className="slw-discover-grid">
           {discover ? (
-            discover.map((item) => <li key={item}><CheckIconGreen /> <span>{item}{discoverTags?.[item] && <> {discoverTags[item]}</>}</span></li>)
+            discover.map((item) => <li key={item}><CheckIconGreen /> <span>{item}</span></li>)
           ) : (
             <>
               <li><CheckIconGreen /> What&rsquo;s weakening your buyer appeal</li>
@@ -2769,11 +2766,6 @@ export const StaleProspectWizard = ({
               heading={ADS_COPY[ads].heading}
               copy={ADS_COPY[ads].copy}
               discover={ADS_COPY[ads].discover}
-              discoverTags={sellerNav ? {
-                'Why it may have remained unsold': <PaidTag />,
-                'Changes that could improve its chances': <PaidTag />,
-                'A practical 30-day action plan': <PaidTag />,
-              } : undefined}
               afterValue={sellerNav ? <SellerHowItWorks /> : undefined}
               value={ADS_COPY[ads].value}
               form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} note={sellerNav ? <PreviewPriceNote refund /> : undefined} button={sellerNav ? 'Get My Free Preview' : undefined} />}
