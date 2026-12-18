@@ -164,6 +164,81 @@ class AdsBackgroundReportTest(unittest.TestCase):
         self.assertEqual(asyncio.run(ads_funnel.finish_report(owner.id)), "ready")
         self.assertEqual(self.writes, 1)  # nothing written twice
 
+    # The 20-factor report: the owner's says "your property", so an agency
+    # coming through an /agent page gets its own, written as "this property".
+    V2_OWNER = {"version": 2, "factors": [{"key": "price", "name": "Price", "text": "your property"}]}
+    V2_AGENT = {"version": 2, "factors": [{"key": "price", "name": "Price", "text": "this property"}]}
+
+    def _agent_writer(self, fail: bool = False):
+        calls = []
+
+        async def fake_v2(*args, agent=False, **kwargs):
+            calls.append(agent)
+            if fail:
+                raise RuntimeError("model unavailable")
+            return dict(self.V2_AGENT)
+        patcher = mock.patch.object(sps, "generate_v2_report", fake_v2)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return calls
+
+    def test_an_agents_copy_of_a_new_listing_gets_its_own_wording(self) -> None:
+        calls = self._agent_writer()
+
+        async def write_v2(**kwargs):
+            self.writes += 1
+            return dict(self.V2_OWNER), {"revealed": []}, []
+        with mock.patch.object(sps, "write_listing_report", write_v2):
+            self.start(audience="agent", channel="meta")
+            copy = next(r for r in self.rows() if r.audience == "agent")
+            self.assertEqual(asyncio.run(ads_funnel.finish_report(copy.id)), "ready")
+        rows = {r.audience: r for r in self.rows()}
+        self.assertEqual(json.loads(rows["owner"].report_json), self.V2_OWNER)
+        self.assertEqual(json.loads(rows["agent"].report_json), self.V2_AGENT)
+        self.assertEqual(rows["agent"].processing_status, "report_ready")
+        self.assertEqual(calls, [True])
+
+    def test_an_agents_copy_of_a_listing_with_its_report_waits_for_its_own(self) -> None:
+        calls = self._agent_writer()
+
+        async def seed():
+            async with self.Session() as db:
+                db.add(StaleListingProspect(
+                    property_code="5150", qr_token_hash=uuid.uuid4().hex, property_address="12 Oak Road, Leeds",
+                    rightmove_url=LISTING, rightmove_id="161234567", asking_price=650000, audience="owner",
+                    report_json=json.dumps(self.V2_OWNER), preview_json="{}", processing_status="report_ready",
+                ))
+                await db.commit()
+        asyncio.run(seed())
+        self.start(audience="agent", channel="rm")
+        copy = next(r for r in self.rows() if r.audience == "agent")
+        self.assertIsNone(copy.report_json)
+        self.assertEqual(self.started, [copy.id])  # the page waits while it's written
+        self.assertEqual(asyncio.run(ads_funnel.finish_report(copy.id)), "ready")
+        copy = next(r for r in self.rows() if r.audience == "agent")
+        self.assertEqual(json.loads(copy.report_json), self.V2_AGENT)
+        self.assertEqual(self.writes, 0)  # the owner's wasn't written again
+        self.assertEqual(calls, [True])
+
+    def test_if_the_agency_wording_fails_the_copy_gets_the_owners(self) -> None:
+        self._agent_writer(fail=True)
+
+        async def seed():
+            async with self.Session() as db:
+                db.add(StaleListingProspect(
+                    property_code="5150", qr_token_hash=uuid.uuid4().hex, property_address="12 Oak Road, Leeds",
+                    rightmove_url=LISTING, rightmove_id="161234567", asking_price=650000, audience="owner",
+                    report_json=json.dumps(self.V2_OWNER), preview_json="{}", processing_status="report_ready",
+                ))
+                await db.commit()
+        asyncio.run(seed())
+        self.start(audience="agent", channel="meta")
+        copy = next(r for r in self.rows() if r.audience == "agent")
+        asyncio.run(ads_funnel.finish_report(copy.id))
+        copy = next(r for r in self.rows() if r.audience == "agent")
+        self.assertEqual(json.loads(copy.report_json), self.V2_OWNER)
+        self.assertEqual(sps.report_status(copy), "ready")
+
     def test_a_failed_report_shows_and_try_again_restarts_it(self) -> None:
         started = self.start()
         self.write_fails = 2  # the first go and its one retry

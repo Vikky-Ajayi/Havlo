@@ -42,7 +42,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -480,9 +480,23 @@ async def _agent_copy(db: AsyncSession, owner: StaleListingProspect, lead_source
         payment_status="pending",
         agent_checked_at=now,
     )
+    if _needs_agent_wording(owner):
+        # The 20-factor report is the owner's, worded "your property": the
+        # agency gets its own, written as "this property" in the background
+        # (finish_report, _write_agent_copy) while the page waits, as for a
+        # new listing. Like the letter campaign's copies (agent_campaign).
+        copy.report_json = None
+        copy.preview_json = None
+        copy.processing_status = sps.REPORT_PENDING
     db.add(copy)
     await db.flush()
     return copy
+
+
+def _needs_agent_wording(owner: StaleListingProspect) -> bool:
+    from app.services import report_writer
+
+    return bool(owner.report_json) and report_writer.report_is_v2(_loads(owner.report_json))
 
 
 async def _seller_copy(db: AsyncSession, owner: StaleListingProspect, lead_source: str) -> StaleListingProspect:
@@ -611,12 +625,56 @@ async def _write_owner_report(owner_id: Any) -> str:
                 await db.commit()
             return "failed"
     report, preview, sales = written
+    from app.services import report_writer
+
+    agent_copies: list[Any] = []
     async with AsyncSessionLocal() as db:
         for row in await _waiting_on(db, owner_id):
+            if row.audience == "agent" and row.parent_prospect_id is not None and report_writer.report_is_v2(report):
+                agent_copies.append(row.id)  # its own wording, below
+                continue
             sps.apply_listing_report(row, report, preview, sales)
         await db.commit()
+    for copy_id in agent_copies:
+        await _write_agent_copy(copy_id, report, preview, sales)
     logger.info("Ads funnel: report written for %s", owner_id)
     return "ready"
+
+
+async def _write_agent_copy(copy_id: Any, report: dict[str, Any], preview: dict[str, Any],
+                            sales: list[dict[str, Any]] | None) -> None:
+    """An agency copy's own 20-factor report, written as "this property"
+    (agent=True) from the listing, as the letter campaign's copies get
+    (sps.regenerate_agent_v2_free). The write runs outside any session; if it
+    fails the copy gets the owner's report, so the page never waits forever."""
+    from app.db.database import AsyncSessionLocal
+    from app.services import report_writer
+
+    async with AsyncSessionLocal() as db:
+        copy = await db.get(StaleListingProspect, copy_id)
+        if copy is None or copy.report_json:
+            return
+        sold = sales if sales is not None else (
+            sps.cached_sold_comparables(copy) if getattr(copy, "sold_comparables_at", None) else None)
+        address, url = copy.property_address, copy.rightmove_url
+        snapshot = _loads(copy.listing_snapshot_json)
+        asking, days, country, code = copy.asking_price, copy.listing_duration_days, sps.prospect_country(copy), copy.property_code
+    fresh = None
+    try:
+        fresh = await sps.generate_v2_report(
+            address, url, snapshot, asking_price=asking, listing_duration_days=days, country=country,
+            sold_comparables=sold, agent=True)
+    except Exception:  # noqa: BLE001 -- the owner's report stands in
+        logger.exception("Ads funnel: agency report for %s failed; it gets the owner's", code)
+    async with AsyncSessionLocal() as db:
+        copy = await db.get(StaleListingProspect, copy_id)
+        if copy is None or copy.report_json:
+            return
+        sps.apply_listing_report(copy, report, preview, sales)
+        if fresh and report_writer.report_is_v2(fresh):
+            copy.report_json = json.dumps(fresh, ensure_ascii=False)
+            copy.preview_json = json.dumps(report_writer.v2_preview(fresh), ensure_ascii=False)
+        await db.commit()
 
 
 async def _waiting_on(db: AsyncSession, owner_id: Any) -> list[StaleListingProspect]:
@@ -641,7 +699,9 @@ async def resume_pending_reports(older_than_seconds: int = 180) -> int:
             select(StaleListingProspect.id, StaleListingProspect.created_at).where(
                 StaleListingProspect.processing_status == sps.REPORT_PENDING,
                 StaleListingProspect.report_json.is_(None),
-                StaleListingProspect.parent_prospect_id.is_(None),
+                # Owners, and the agency copies waiting for their own wording
+                # (finish_report starts a copy's owner first if need be).
+                or_(StaleListingProspect.parent_prospect_id.is_(None), StaleListingProspect.audience == "agent"),
             ).limit(50)
         )).all()
     started = 0
