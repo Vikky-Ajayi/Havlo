@@ -5,6 +5,7 @@ import { ReportAccuracyPanel } from './ReportAccuracyPanel';
 import { ModelComparisonPanel } from './ModelComparisonPanel';
 import { DatasetPanel } from './DatasetPanel';
 import { AgentRecordsPanel } from './AgentRecordsPanel';
+import { PromoCodesPanel } from './PromoCodesPanel';
 
 interface AgentConsoleItem {
   account_id: string;
@@ -251,7 +252,7 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
   // actually interacted with by code/token — from just looking the code
   // up, through confirmed, details-submitted, to paid) ──────────────────
   // ?tab=stats opens the Stats tab directly (a link to share).
-  const [tab, setTab] = useState<'prospects' | 'abandoned' | 'letters' | 'agents' | 'accuracy' | 'models' | 'dataset' | 'agent_records'>(
+  const [tab, setTab] = useState<'prospects' | 'abandoned' | 'letters' | 'agents' | 'accuracy' | 'models' | 'dataset' | 'agent_records' | 'promo_codes'>(
     () => (new URLSearchParams(window.location.search).get('tab') === 'stats' ? 'dataset' : 'prospects'),
   );
   useEffect(() => {
@@ -1100,12 +1101,21 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
               Agent track records
             </button>
           )}
+          {!isUS && (
+            <button
+              onClick={() => setTab('promo_codes')}
+              style={{ padding: '10px 4px', marginLeft: 20, background: 'none', border: 'none', borderBottom: tab === 'promo_codes' ? '2px solid #111111' : '2px solid transparent', fontWeight: 700, fontSize: 14, color: tab === 'promo_codes' ? '#111111' : '#888', cursor: 'pointer' }}
+            >
+              Promo codes
+            </button>
+          )}
         </div>
 
         {tab === 'accuracy' && <ReportAccuracyPanel country={country} />}
         {tab === 'models' && <ModelComparisonPanel />}
         {tab === 'dataset' && <DatasetPanel />}
         {tab === 'agent_records' && <AgentRecordsPanel />}
+        {tab === 'promo_codes' && <PromoCodesPanel />}
 
         {tab === 'prospects' && (
         <div className="spc-stats">

@@ -2611,8 +2611,10 @@ export const StaleProspectWizard = ({
       } else {
         setError('That promo code is not valid. Please check it and try again.');
       }
-    } catch {
-      setError('We could not apply that code. Please try again.');
+    } catch (err) {
+      // An agency code with no reports left, or turned off (app/services/agency_promo.py).
+      const e = err as Error & { code?: string };
+      setError(e.code === 'promo_used_up' || e.code === 'promo_inactive' ? e.message : 'We could not apply that code. Please try again.');
     } finally {
       setLoading(false);
     }

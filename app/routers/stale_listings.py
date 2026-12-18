@@ -27,6 +27,7 @@ from app.db.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.models.models import (
     AdsUrlReminderLead,
+    AgencyPromoCode,
     StaleAgentAccount,
     StaleListingAssessment,
     StaleListingDiscoveryRun,
@@ -102,7 +103,7 @@ from app.services import us_stale_discovery, zillow_scraper
 from app.services.listing_scraper import detect_listing_platform, scrape_single_listing
 from app.services.product_access import decode_stale_review_session
 from app.services import agent_campaign, agent_report, agent_report_pdf, listing_monitor, land_registry
-from app.services import ads_funnel, ads_nurture, analyst_review, attribution, funnel_paths, report_owner_figures, report_v2_pdf, year_end_offer
+from app.services import ads_funnel, ads_nurture, agency_promo, analyst_review, attribution, funnel_paths, report_owner_figures, report_v2_pdf, year_end_offer
 from app.services.stale_prospect_service import (
     address_with_full_postcode,
     cached_sold_comparables,
@@ -1161,9 +1162,21 @@ async def create_stale_prospect_checkout(
     # branch below commits it).
     attribution.record_purchase(prospect, payload.attribution)
 
-    if _stale_prospect_promo_valid(payload.promo_code):
+    # An agency's promo code (made in the console, app/services/agency_promo.py)
+    # unlocks like the house code, using one of its reports.
+    agency_code = None
+    if payload.promo_code and not _stale_prospect_promo_valid(payload.promo_code):
+        outcome = await agency_promo.redeem(db, payload.promo_code)
+        if outcome in agency_promo.REFUSED:
+            raise HTTPException(status_code=400, detail={"code": f"promo_{outcome}", "message": agency_promo.REFUSED[outcome]})
+        if outcome == "ok":
+            agency_code = agency_promo.normalize(payload.promo_code)
+
+    if agency_code or _stale_prospect_promo_valid(payload.promo_code):
         analyst_review.mark_paid(prospect)
         prospect.payment_method = "promo"  # unlocked by code, no payment taken
+        if agency_code:
+            prospect.promo_code = agency_code
         await db.commit()
         logger.info("Stale prospect %s unlocked via promo code (no payment taken).", prospect.property_code)
         # Kick off the full-detail report generation now, in the background,
@@ -2259,6 +2272,84 @@ async def meta_buyers_export(db: AsyncSession = Depends(get_db), _admin=Depends(
     return Response(content=meta_audience.to_csv(audience), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="havlo-meta-buyers-{stamp}.csv"',
                              "Cache-Control": "no-store"})
+
+
+class AgencyPromoCreate(BaseModel):
+    agency_name: str = Field(..., min_length=1, max_length=255)
+    max_uses: int = Field(..., ge=1, le=10000)
+    code: Optional[str] = Field(None, max_length=30)
+
+
+class AgencyPromoUpdate(BaseModel):
+    max_uses: Optional[int] = Field(None, ge=1, le=10000)
+    active: Optional[bool] = None
+
+
+def _agency_promo_row(row: AgencyPromoCode) -> dict[str, Any]:
+    return {
+        "id": str(row.id), "code": row.code, "agency_name": row.agency_name,
+        "max_uses": row.max_uses, "used_count": row.used_count,
+        "remaining": max(row.max_uses - row.used_count, 0), "active": row.active,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
+    }
+
+
+# Agency promo codes (console "Promo codes" tab; app/services/agency_promo.py).
+@admin_router.get("/prospects-console/promo-codes")
+async def list_agency_promo_codes(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)) -> dict[str, Any]:
+    rows = (await db.execute(select(AgencyPromoCode).order_by(AgencyPromoCode.created_at.desc()))).scalars().all()
+    return {"codes": [_agency_promo_row(r) for r in rows]}
+
+
+@admin_router.get("/prospects-console/promo-codes/suggest")
+async def suggest_agency_promo_code(
+    agency_name: str = Query(..., min_length=1, max_length=255),
+    db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+) -> dict[str, str]:
+    return {"code": await agency_promo.suggest_code(db, agency_name)}
+
+
+@admin_router.post("/prospects-console/promo-codes")
+async def create_agency_promo_code(
+    payload: AgencyPromoCreate, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+) -> dict[str, Any]:
+    name = payload.agency_name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter the agency's name.")
+    code = agency_promo.normalize(payload.code) or await agency_promo.suggest_code(db, name)
+    if not agency_promo.CODE_RE.match(code):
+        raise HTTPException(status_code=400, detail="A code is 3 to 30 letters and numbers, with no spaces or symbols.")
+    if code == agency_promo.normalize(get_settings().STALE_PROSPECT_PROMO_CODE):
+        raise HTTPException(status_code=409, detail=f"{code} is already in use. Try another code.")
+    if (await db.execute(select(AgencyPromoCode.id).where(AgencyPromoCode.code == code))).first():
+        raise HTTPException(status_code=409, detail=f"{code} is already in use. Try another code.")
+    row = AgencyPromoCode(code=code, agency_name=name, max_uses=payload.max_uses, used_count=0, active=True)
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return _agency_promo_row(row)
+
+
+@admin_router.patch("/prospects-console/promo-codes/{code_id}")
+async def update_agency_promo_code(
+    code_id: str, payload: AgencyPromoUpdate, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        row = await db.get(AgencyPromoCode, uuid.UUID(code_id))
+    except ValueError:
+        row = None
+    if row is None:
+        raise HTTPException(status_code=404, detail="Promo code not found.")
+    if payload.max_uses is not None:
+        if payload.max_uses < row.used_count:
+            raise HTTPException(status_code=400, detail=f"{row.used_count} reports have already been unlocked with {row.code}.")
+        row.max_uses = payload.max_uses
+    if payload.active is not None:
+        row.active = payload.active
+    await db.commit()
+    await db.refresh(row)
+    return _agency_promo_row(row)
 
 
 @admin_router.get("/prospects-console/market-listings/track-records")

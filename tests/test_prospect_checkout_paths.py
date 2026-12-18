@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 
 from app.db.database import get_db
-from app.models.models import StaleListingProspect
+from app.models.models import AgencyPromoCode, StaleListingProspect
 from app.routers import stale_listings
 
 
@@ -67,6 +67,7 @@ class CheckoutPathsTest(unittest.TestCase):
     async def _seed(self) -> None:
         async with self.engine.begin() as conn:
             await conn.run_sync(lambda c: StaleListingProspect.__table__.create(c))
+            await conn.run_sync(lambda c: AgencyPromoCode.__table__.create(c))
         async with self.Session() as db:
             db.add(StaleListingProspect(
                 property_code="4821", qr_token_hash="h1", property_address="1 Test Road",

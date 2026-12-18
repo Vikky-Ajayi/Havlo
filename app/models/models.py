@@ -561,6 +561,8 @@ class StaleListingProspect(Base):
     code_looked_up_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     property_confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     payment_method: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    # The agency promo code it was unlocked with (app/services/agency_promo.py).
+    promo_code: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     bank_transfer_reference: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     # Anchor timestamp for the pre-purchase / cart-abandonment email drip:
     # set once, the first time the "Your Details" step is submitted. Never
@@ -886,6 +888,22 @@ class YearEndSend(Base):
     stage: Mapped[int] = mapped_column(Integer, nullable=False)
     contact_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgencyPromoCode(Base):
+    """A promo code made for an estate agency in the console (Dec 2026): it
+    unlocks full reports free, up to max_uses of them (app/services/
+    agency_promo.py). The code is stored upper case."""
+    __tablename__ = "agency_promo_codes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(30), nullable=False, unique=True)
+    agency_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    max_uses: Mapped[int] = mapped_column(Integer, nullable=False)
+    used_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class StaleListingDiscoveryRun(Base):
