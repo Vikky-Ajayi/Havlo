@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { API_BASE } from '../lib/api';
-import { useAuth } from '../context/AuthContext';
 
 // Every Rightmove listing and agent the platform sees in its searches
 // (app/services/listing_records.py), and each branch's track record: how many
 // of its listings agree a sale within 180 days. Groundwork for the agent
-// referral service. Admin sign-in only.
+// referral service. Open like the console's other tabs (Dec 2026).
 
 type Branch = {
   branch_id: string | null; agency: string | null; branch_name: string | null; main_areas: string[];
@@ -32,7 +31,6 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : `${v}%`);
 const money = (v: number | null | undefined) => (v == null ? '—' : `£${v.toLocaleString('en-GB')}`);
 
 export const AgentRecordsPanel = () => {
-  const { token } = useAuth();
   const [filters, setFilters] = useState({ area: '', property_type: '', bedrooms: '', min_price: '', max_price: '', months: '12' });
   const [applied, setApplied] = useState(filters);
   const [data, setData] = useState<Records | null>(null);
@@ -41,14 +39,11 @@ export const AgentRecordsPanel = () => {
   const [rankedOnly, setRankedOnly] = useState(false);
 
   const load = useCallback(async () => {
-    if (!token) return;
     setLoading(true); setError('');
     const q = new URLSearchParams();
     (Object.entries(applied) as [string, string][]).forEach(([k, v]) => { if (v) q.set(k, v); });
     try {
-      const res = await fetch(`${API_BASE}/stale-listings/prospects-console/market-listings/track-records?${q}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`${API_BASE}/stale-listings/prospects-console/market-listings/track-records?${q}`);
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try { detail = (await res.json()).detail || detail; } catch { /* not JSON */ }
@@ -60,13 +55,9 @@ export const AgentRecordsPanel = () => {
     } finally {
       setLoading(false);
     }
-  }, [token, applied]);
+  }, [applied]);
 
   useEffect(() => { void load(); }, [load]);
-
-  if (!token) {
-    return <p style={{ color: '#92400E' }}>Sign in to heyhavlo.com with your admin account to see the agent records.</p>;
-  }
 
   const set = (k: keyof typeof filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
   const t = data?.totals;

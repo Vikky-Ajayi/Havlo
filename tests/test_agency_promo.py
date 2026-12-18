@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 
 from app.db.database import get_db
-from app.dependencies import require_admin
 from app.models.models import AgencyPromoCode, StaleListingProspect
 from app.routers import stale_listings
 from app.services import agency_promo
@@ -60,9 +59,7 @@ class AgencyPromoTest(unittest.TestCase):
 
         app = FastAPI()
         app.include_router(stale_listings.public_router, prefix="/api/v1")
-        app.include_router(stale_listings.admin_router, prefix="/api/v1")
         app.dependency_overrides[get_db] = override_db
-        app.dependency_overrides[require_admin] = lambda: object()
         self.client = TestClient(app)
         p = mock.patch.object(stale_listings, "expand_report_in_background", mock.AsyncMock())
         p.start()

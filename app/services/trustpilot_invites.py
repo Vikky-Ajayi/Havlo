@@ -39,10 +39,13 @@ _BATCH = 50
 
 
 def wants_invite(prospect: Any) -> bool:
-    """Checked out with the promo code, has their report, not yet invited."""
+    """Checked out with the promo code, has their report, not yet invited.
+    Not an agency's promo code (agency_promo.py): the user left agencies'
+    customers out of the invitations (Dec 2026)."""
     email = (getattr(prospect, "contact_email", None) or "").strip()
     unlocked = analyst_review._aware(getattr(prospect, "unlocked_at", None))
     return (getattr(prospect, "payment_method", None) == "promo"
+            and not getattr(prospect, "promo_code", None)
             and getattr(prospect, "trustpilot_invited_at", None) is None
             and "@" in email
             and not attribution.internal_email(email)
@@ -84,6 +87,7 @@ async def run_invite_cycle() -> dict:
         rows = (await db.execute(
             select(StaleListingProspect)
             .where(StaleListingProspect.payment_method == "promo",
+                   StaleListingProspect.promo_code.is_(None),
                    StaleListingProspect.payment_status == "completed",
                    StaleListingProspect.trustpilot_invited_at.is_(None),
                    StaleListingProspect.contact_email.is_not(None),

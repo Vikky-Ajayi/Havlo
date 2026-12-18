@@ -2296,23 +2296,25 @@ def _agency_promo_row(row: AgencyPromoCode) -> dict[str, Any]:
 
 
 # Agency promo codes (console "Promo codes" tab; app/services/agency_promo.py).
-@admin_router.get("/prospects-console/promo-codes")
-async def list_agency_promo_codes(db: AsyncSession = Depends(get_db), _admin=Depends(require_admin)) -> dict[str, Any]:
+# Open without a sign-in or code, like the console's other tabs: the user's
+# choice (Dec 2026), knowing anyone who finds the console could make codes.
+@public_router.get("/prospects-console/promo-codes")
+async def list_agency_promo_codes(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     rows = (await db.execute(select(AgencyPromoCode).order_by(AgencyPromoCode.created_at.desc()))).scalars().all()
     return {"codes": [_agency_promo_row(r) for r in rows]}
 
 
-@admin_router.get("/prospects-console/promo-codes/suggest")
+@public_router.get("/prospects-console/promo-codes/suggest")
 async def suggest_agency_promo_code(
     agency_name: str = Query(..., min_length=1, max_length=255),
-    db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     return {"code": await agency_promo.suggest_code(db, agency_name)}
 
 
-@admin_router.post("/prospects-console/promo-codes")
+@public_router.post("/prospects-console/promo-codes")
 async def create_agency_promo_code(
-    payload: AgencyPromoCreate, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+    payload: AgencyPromoCreate, db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     name = payload.agency_name.strip()
     if not name:
@@ -2331,9 +2333,9 @@ async def create_agency_promo_code(
     return _agency_promo_row(row)
 
 
-@admin_router.patch("/prospects-console/promo-codes/{code_id}")
+@public_router.patch("/prospects-console/promo-codes/{code_id}")
 async def update_agency_promo_code(
-    code_id: str, payload: AgencyPromoUpdate, db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+    code_id: str, payload: AgencyPromoUpdate, db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     try:
         row = await db.get(AgencyPromoCode, uuid.UUID(code_id))
@@ -2352,12 +2354,13 @@ async def update_agency_promo_code(
     return _agency_promo_row(row)
 
 
-@admin_router.get("/prospects-console/market-listings/track-records")
+# Read-only, and open like the console's other tabs (the user's choice, Dec 2026).
+@public_router.get("/prospects-console/market-listings/track-records")
 async def market_track_records(
     area: str = Query(default="", max_length=8), property_type: str = Query(default="", max_length=20),
     min_price: int | None = Query(default=None, ge=0), max_price: int | None = Query(default=None, ge=0),
     bedrooms: int | None = Query(default=None, ge=1, le=10), months: int = Query(default=12, ge=1, le=60),
-    db: AsyncSession = Depends(get_db), _admin=Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Every Rightmove listing and agent the platform has seen
     (listing_records.py), and each branch's track record: how many of its

@@ -56,6 +56,9 @@ class WhoTests(unittest.TestCase):
         self.assertFalse(ti.wants_invite(prospect(unlocked_at=ti.STARTED_AT - timedelta(days=1))))
         self.assertFalse(ti.wants_invite(prospect(trustpilot_invited_at=AFTER)))
 
+    def test_an_agency_promo_code_customer_is_not_invited(self):
+        self.assertFalse(ti.wants_invite(prospect(promo_code="FINE005")))
+
     def test_an_expert_review_waits_for_its_release(self):
         held = prospect(analyst_review_due_at=AFTER + timedelta(hours=72))
         self.assertFalse(ti.wants_invite(held))

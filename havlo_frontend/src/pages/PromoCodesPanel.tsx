@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { API_BASE } from '../lib/api';
-import { useAuth } from '../context/AuthContext';
 
 // Promo codes for estate agencies (app/services/agency_promo.py, Dec 2026).
 // Each code carries the agency's name (FINE & COUNTRY -> FINE001) and unlocks
-// a set number of full reports free at checkout. Admin sign-in only.
+// a set number of full reports free at checkout. Open like the console's
+// other tabs (the user's choice, Dec 2026).
 
 type PromoCode = {
   id: string; code: string; agency_name: string; max_uses: number; used_count: number; remaining: number;
@@ -19,10 +19,10 @@ const btn: CSSProperties = { padding: '9px 16px', border: 'none', borderRadius: 
 const ghost: CSSProperties = { padding: '5px 10px', border: '1px solid #D1D5DB', borderRadius: 7, background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' };
 const date = (v: string | null) => (v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
-async function call<T>(token: string, path: string, init?: RequestInit): Promise<T> {
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}/stale-listings/prospects-console/promo-codes${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${token}`, ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
   });
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
@@ -33,7 +33,6 @@ async function call<T>(token: string, path: string, init?: RequestInit): Promise
 }
 
 export const PromoCodesPanel = () => {
-  const { token } = useAuth();
   const [codes, setCodes] = useState<PromoCode[]>([]);
   const [error, setError] = useState('');
   const [agency, setAgency] = useState('');
@@ -44,30 +43,28 @@ export const PromoCodesPanel = () => {
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
-    if (!token) return;
-    try { setCodes((await call<{ codes: PromoCode[] }>(token, '')).codes); setError(''); }
+    try { setCodes((await call<{ codes: PromoCode[] }>('')).codes); setError(''); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not load the promo codes.'); }
-  }, [token]);
+  }, []);
   useEffect(() => { void load(); }, [load]);
 
   // The suggested code follows the agency name until it's typed over.
   useEffect(() => {
-    if (!token || codeEdited) return undefined;
+    if (codeEdited) return undefined;
     if (!agency.trim()) { setCode(''); return undefined; }
     const t = window.setTimeout(async () => {
-      try { setCode((await call<{ code: string }>(token, `/suggest?agency_name=${encodeURIComponent(agency.trim())}`)).code); }
+      try { setCode((await call<{ code: string }>(`/suggest?agency_name=${encodeURIComponent(agency.trim())}`)).code); }
       catch { /* typed over or offline: leave the box as it is */ }
     }, 300);
     return () => window.clearTimeout(t);
-  }, [agency, token, codeEdited]);
+  }, [agency, codeEdited]);
 
-  if (!token) return <p style={{ color: '#92400E' }}>Sign in to heyhavlo.com with your admin account to manage promo codes.</p>;
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true); setError(''); setNotice('');
     try {
-      const made = await call<PromoCode>(token, '', {
+      const made = await call<PromoCode>('', {
         method: 'POST', body: JSON.stringify({ agency_name: agency.trim(), max_uses: Number(uses), code: code.trim() || undefined }),
       });
       setNotice(`${made.code} is ready for ${made.agency_name}: ${made.max_uses} report${made.max_uses === 1 ? '' : 's'}.`);
@@ -82,7 +79,7 @@ export const PromoCodesPanel = () => {
 
   const update = async (row: PromoCode, body: { max_uses?: number; active?: boolean }) => {
     setError(''); setNotice('');
-    try { await call<PromoCode>(token, `/${row.id}`, { method: 'PATCH', body: JSON.stringify(body) }); await load(); }
+    try { await call<PromoCode>(`/${row.id}`, { method: 'PATCH', body: JSON.stringify(body) }); await load(); }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not update the code.'); }
   };
 
