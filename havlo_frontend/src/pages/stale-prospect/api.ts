@@ -195,6 +195,8 @@ export async function createProspectCheckout(payload: {
   redirect_url?: string;
   promo_code?: string;
   payment_method: 'card' | 'bank_transfer';
+  /** The seller pages' packages: add-ons paid in the same payment. */
+  addons?: string[];
 }): Promise<CheckoutResult> {
   // Accepted cookies: Meta gets this sale's Purchase from our server once SumUp
   // confirms it, whichever page it's on (app/services/meta_capi.py).

@@ -43,6 +43,11 @@ INCLUDED: dict[str, Any] = {
              "free with every report.",
 }
 CURRENCY = "GBP"
+# The seller pages' packages (Dec 2026): the report bought together with
+# add-ons in one payment. Both add-ons together save this much ("Complete
+# Relaunch", £29 + £199 + £299 = £527 for £499).
+BUNDLE_SAVING = 28.0
+BUNDLE_KEYS = frozenset({"listing_rewrite", "relaunch_strategy"})
 
 
 def _loads(text: str | None, default: Any) -> Any:
@@ -152,6 +157,61 @@ async def create_order(
     order.sumup_checkout_url = checkout_url
     return {"order_id": str(order.id), "checkout_url": checkout_url, "amount": amount,
             "currency": CURRENCY, "items": items}
+
+
+def package_items(item_keys: list[str], already: set[str] | None = None) -> tuple[list[dict[str, Any]], float]:
+    """The add-ons chosen with a report on the seller pages, and their total:
+    unknown keys, repeats and services already bought are dropped, and both
+    add-ons together carry the bundle saving (as a line of its own, so the
+    team's email shows it)."""
+    already = already or set()
+    keys: list[str] = []
+    for key in item_keys:
+        key = str(key)
+        if key in ADDONS and key not in keys and key not in already:
+            keys.append(key)
+    items = [{"key": ADDONS[k]["key"], "name": ADDONS[k]["name"], "price": ADDONS[k]["price"]} for k in keys]
+    if BUNDLE_KEYS.issubset(keys):
+        items.append({"key": "bundle_saving", "name": "Bundle saving", "price": -BUNDLE_SAVING})
+    return items, round(sum(float(i["price"]) for i in items), 2)
+
+
+async def order_with_report(
+    db: AsyncSession, prospect: StaleListingProspect, items: list[dict[str, Any]], amount: float, *,
+    checkout_id: str, checkout_url: str, reference: str, utm: dict[str, Any] | None = None,
+) -> StaleProspectAddonOrder:
+    """A pending order for add-ons paid in the report's own SumUp checkout:
+    the same checkout id, so it's confirmed (and the team emailed, and Meta
+    told) the way any add-on order is, when that one payment goes through.
+    The caller commits."""
+    from app.services import attribution
+
+    order = StaleProspectAddonOrder(
+        prospect_id=prospect.id, items_json=json.dumps(items), amount=amount, currency=CURRENCY,
+        status="pending", payment_method="card", reference=f"{reference}-ADD",
+        sumup_checkout_id=checkout_id, sumup_checkout_url=checkout_url)
+    attribution.record_order(order, utm)
+    db.add(order)
+    return order
+
+
+async def confirm_with_report(db: AsyncSession, prospect: StaleListingProspect) -> list[StaleProspectAddonOrder]:
+    """The report's checkout is paid: so are the add-ons bought in it. Marks
+    them completed now (the success page shows them as ordered); the team's
+    email and Meta's AddOnPurchase follow from reconcile_orders and the Meta
+    sweep. The caller commits."""
+    if not prospect.sumup_checkout_id:
+        return []
+    rows = (await db.execute(
+        select(StaleProspectAddonOrder).where(
+            StaleProspectAddonOrder.prospect_id == prospect.id,
+            StaleProspectAddonOrder.sumup_checkout_id == prospect.sumup_checkout_id,
+            StaleProspectAddonOrder.status == "pending")
+    )).scalars().all()
+    for order in rows:
+        order.status = "completed"
+        order.paid_at = datetime.now(timezone.utc)
+    return list(rows)
 
 
 async def confirm_order(db: AsyncSession, order: StaleProspectAddonOrder) -> StaleProspectAddonOrder:

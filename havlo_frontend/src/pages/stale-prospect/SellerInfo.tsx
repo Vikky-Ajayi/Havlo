@@ -6,6 +6,7 @@ import type { AdsChannel } from './api';
 import { USUAL_PRICE } from './offer';
 import { formatGbp } from './types';
 import { Footer, Header, WizardStyles } from './StaleProspectWizard';
+import { TrustpilotLine } from './SellerFunnel';
 
 // The seller pages of the Meta and Rightmove funnels (/assess/seller,
 // /assess/promo, /assess/campaign, /rm/seller) have their own "How it works",
@@ -88,6 +89,8 @@ export const PreviewPriceNote = ({ refund }: { refund?: boolean }) => (
       Your preview is <b>free</b>. Unlock the full report for <b className="slw-accent">{price()}</b>.
     </p>
     {refund && <p className="sli-refund-line"><ShieldIcon /> Fewer than 2 issues found? Full refund.</p>}
+    {/* The seller pages' Trustpilot line (the design of 22 Dec 2026), not linked. */}
+    {refund && <TrustpilotLine />}
   </>
 );
 

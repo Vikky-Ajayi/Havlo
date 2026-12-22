@@ -17,7 +17,9 @@ const SECONDS_PER_CARD = 2.6; // brisk ("quick succession"), but each card can s
 
 const scoreTone = (score: number) => (score < 40 ? 'low' : score < 60 ? 'mid' : 'high');
 
-export const RecentAssessmentsStrip = ({ wide = false }: { wide?: boolean } = {}) => {
+// `anonymous` (the seller pages, Dec 2026 design): "A home in <town>" and a
+// blurred photo, so nobody's house can be recognised.
+export const RecentAssessmentsStrip = ({ wide = false, anonymous = false }: { wide?: boolean; anonymous?: boolean } = {}) => {
   const [items, setItems] = useState<Item[]>([]);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export const RecentAssessmentsStrip = ({ wide = false }: { wide?: boolean } = {}
   const loop = [...items, ...items];
 
   return (
-    <section className={`ras${wide ? ' ras-wide' : ''}`} aria-label="Properties recently assessed on Havlo">
+    <section className={`ras${wide ? ' ras-wide' : ''}${anonymous ? ' ras-anon' : ''}`} aria-label="Properties recently assessed on Havlo">
       <div className="ras-head">
         <span className="ras-live" aria-hidden="true" />
         Recently assessed on Havlo
@@ -55,8 +57,14 @@ export const RecentAssessmentsStrip = ({ wide = false }: { wide?: boolean } = {}
             <li className="ras-card" key={i} aria-hidden={i >= items.length}>
               <span className="ras-photo" style={{ backgroundImage: `url(${item.image})` }} />
               <span className="ras-text">
-                <b title={item.street}>{item.street}</b>
-                {item.town && <small>{item.town}</small>}
+                {anonymous ? (
+                  <b>{item.town ? `A home in ${item.town}` : 'A home in the UK'}</b>
+                ) : (
+                  <>
+                    <b title={item.street}>{item.street}</b>
+                    {item.town && <small>{item.town}</small>}
+                  </>
+                )}
                 <span className={`ras-score ras-${scoreTone(item.score)}`}>
                   Saleability <b>{item.score}</b>/100
                 </span>
@@ -78,6 +86,8 @@ export const RecentAssessmentsStrip = ({ wide = false }: { wide?: boolean } = {}
         @keyframes ras-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-50% - 6px))}}
         .ras-card{flex:none;display:flex;align-items:center;gap:10px;width:236px;padding:8px;background:#fff;border:1px solid #ECEEF2;border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.05);box-sizing:border-box}
         .ras-photo{flex:none;width:64px;height:64px;border-radius:10px;background:#EEF0F3 center/cover no-repeat}
+        .ras-anon .ras-photo{filter:blur(6px);transform:scale(1.04)}
+        .ras-anon .ras-card{overflow:hidden}
         .ras-text{display:flex;flex-direction:column;min-width:0;font-family:Inter,sans-serif;line-height:1.25}
         .ras-text > b{font-size:14px;font-weight:700;color:#1F1F1E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .ras-text small{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

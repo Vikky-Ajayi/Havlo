@@ -104,6 +104,7 @@ from app.services.listing_scraper import detect_listing_platform, scrape_single_
 from app.services.product_access import decode_stale_review_session
 from app.services import agent_campaign, agent_report, agent_report_pdf, listing_monitor, land_registry
 from app.services import ads_funnel, ads_nurture, agency_promo, analyst_review, attribution, funnel_paths, report_owner_figures, report_v2_pdf, year_end_offer
+from app.services import stale_prospect_addons as addons_service
 from app.services.stale_prospect_service import (
     address_with_full_postcode,
     cached_sold_comparables,
@@ -817,7 +818,13 @@ async def submit_stale_prospect_details(
     )
     prospect.contact_name = payload.full_name.strip()[:200]
     prospect.contact_email = str(payload.email).strip().lower()[:255]
-    prospect.contact_phone = payload.mobile_number.strip()[:50]
+    # Optional on the seller pages: just the country code, or nothing, is no number.
+    phone = (payload.mobile_number or "").strip()
+    digits = sum(c.isdigit() for c in phone)
+    if digits >= 7:
+        prospect.contact_phone = phone[:50]
+    elif digits > 3:  # more than a country code, too short for a number
+        raise HTTPException(status_code=400, detail="Please check your mobile number, or leave it blank.")
     if payload.marketing_opt_in is not None:
         prospect.marketing_opt_in = payload.marketing_opt_in
     # Anchor for the pre-purchase / cart-abandonment email drip — set once,
@@ -1215,12 +1222,23 @@ async def create_stale_prospect_checkout(
             bank_transfer_bank_name=settings.BANK_TRANSFER_BANK_NAME,
         )
 
+    # The seller pages' packages: add-ons paid in this same card payment.
+    addon_items: list[dict[str, Any]] = []
+    addon_total = 0.0
+    if payload.addons:
+        already = addons_service._ordered_keys(await addons_service.completed_orders(db, prospect))
+        addon_items, addon_total = addons_service.package_items(payload.addons, already)
+    reference = f"SLP-{prospect.property_code}-{uuid.uuid4().hex[:8].upper()}"
+    description = f"StaleListings full report unlock - {prospect.property_code}"
+    if addon_items:
+        names = ", ".join(i["name"] for i in addon_items if i["price"] > 0)
+        description = f"{description} + {names}"[:255]
     try:
         checkout = await sumup_service.create_checkout(
-            amount=amount,
+            amount=round(amount + addon_total, 2),
             currency=currency,
-            description=f"StaleListings full report unlock - {prospect.property_code}",
-            reference=f"SLP-{prospect.property_code}-{uuid.uuid4().hex[:8].upper()}",
+            description=description,
+            reference=reference,
             redirect_url=redirect_url,
         )
     except SumUpError as exc:
@@ -1239,13 +1257,17 @@ async def create_stale_prospect_checkout(
     prospect.sumup_checkout_url = checkout_url
     prospect.payment_status = "pending"
     prospect.payment_method = "card"
+    if addon_items:
+        await addons_service.order_with_report(
+            db, prospect, addon_items, addon_total, checkout_id=checkout_id, checkout_url=checkout_url,
+            reference=reference, utm=payload.attribution)
     await db.commit()
     return StaleProspectCheckoutResponse(
         prospect_id=str(prospect.id),
         property_code=prospect.property_code,
         checkout_url=checkout_url,
         checkout_id=checkout_id,
-        amount=amount,
+        amount=round(amount + addon_total, 2),
         currency=currency,
     )
 
@@ -1267,6 +1289,8 @@ async def get_stale_prospect_payment_status(
         sumup_status = (checkout_data.get("status") or "").upper()
         if sumup_status == "PAID":
             analyst_review.mark_paid(prospect)
+            # Any add-ons bought in the same payment (the seller pages' packages).
+            await addons_service.confirm_with_report(db, prospect)
             await db.commit()
             # Same head start as the promo path — SumUp confirmation is the
             # other moment a prospect actually becomes unlocked.

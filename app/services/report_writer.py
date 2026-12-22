@@ -854,8 +854,11 @@ def v2_preview(report: dict[str, Any]) -> dict[str, Any]:
     checks = [f for f in factors if f.get("verdict") == rf.CHECK_WITH_AGENT]
     revealed = (picked + checks)[:3]
     revealed_keys = {f.get("key") for f in revealed}
-    locked = [{"num": s["num"], "key": s["key"], "name": s["name"], "subtext": s["locked_subtext"]}
+    tags = {f.get("key"): factor_tag(f) for f in factors}
+    locked = [{"num": s["num"], "key": s["key"], "name": s["name"], "subtext": s["locked_subtext"],
+               "tag": tags.get(s["key"], "minor")}
               for s in rf.FACTORS if s["key"] not in revealed_keys]
+    counts = {t: sum(1 for v in tags.values() if v == t) for t in ("critical", "moderate", "minor")}
     return {
         "version": REPORT_VERSION,
         "overall_score": report.get("overall_score", 50),
@@ -866,10 +869,27 @@ def v2_preview(report: dict[str, Any]) -> dict[str, Any]:
         "revealed_count": len(revealed),
         "locked_count": len(locked),
         "revealed": [{"num": f.get("num"), "key": f.get("key"), "name": f.get("name"),
-                      "verdict": f.get("verdict"), "found": f.get("found"), "why": f.get("why", "")}
+                      "verdict": f.get("verdict"), "found": f.get("found"), "why": f.get("why", ""),
+                      "tag": tags.get(f.get("key"), "moderate")}
                      for f in revealed],
         "locked": locked,
+        # The seller pages' "3 critical · 7 moderate · 10 minor" and "11 of 20
+        # factors need attention" (critical + moderate: the report's problems
+        # and its check-with-your-agent factors), the same on every screen.
+        "counts": {**counts, "attention": counts["critical"] + counts["moderate"]},
     }
+
+
+def factor_tag(factor: dict[str, Any]) -> str:
+    """How a factor is labelled on the seller pages: a problem rated 4 or 5
+    (of 5) is "critical", any other problem or a check-with-your-agent factor
+    "moderate", and a factor working well "minor"."""
+    verdict = factor.get("verdict")
+    if verdict == rf.PROBLEM:
+        return "critical" if (factor.get("severity") or 3) >= 4 else "moderate"
+    if verdict == rf.CHECK_WITH_AGENT:
+        return "moderate"
+    return "minor"
 
 
 # ── Finish a report: accuracy checks, tone fix, accuracy again ────────────

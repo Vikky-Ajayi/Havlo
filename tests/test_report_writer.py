@@ -133,6 +133,27 @@ class WriteTests(unittest.TestCase):
         revealed = [r["key"] for r in rw.v2_preview(rep)["revealed"]]
         self.assertEqual(revealed[0], "agent_marketing")
 
+    def test_preview_tags_and_counts_match_the_report(self):
+        # The seller pages' "3 critical · 7 moderate · 10 minor" and "N of 20 need attention".
+        factors = [{"key": f["key"], "verdict": "working_well", "found": "ok", "why": "w", "action": "a"} for f in rf.FACTORS]
+        sev = {"visibility": 5, "asking_price": 4, "photography": 2}
+        for f in factors:
+            if f["key"] in sev:
+                f.update(verdict="problem", severity=sev[f["key"]])
+            if f["key"] == "engagement":
+                f.update(verdict="check_with_agent")
+        rep = self.write(ai_report(factors=factors))
+        preview = rw.v2_preview(rep)
+        tags = {f["key"]: f["tag"] for f in preview["revealed"] + preview["locked"]}
+        self.assertEqual((tags["visibility"], tags["asking_price"], tags["photography"], tags["engagement"], tags["floor_plan"]),
+                         ("critical", "critical", "moderate", "moderate", "minor"))
+        # The counts are the finished report's (after the writer's own checks), every factor once.
+        expected = {t: sum(rw.factor_tag(f) == t for f in rep["factors"]) for t in ("critical", "moderate", "minor")}
+        self.assertEqual(preview["counts"], {**expected, "attention": expected["critical"] + expected["moderate"]})
+        self.assertEqual(sum(expected.values()), len(rf.FACTORS))
+        problems_and_checks = sum(f.get("verdict") in (rf.PROBLEM, rf.CHECK_WITH_AGENT) for f in rep["factors"])
+        self.assertEqual(preview["counts"]["attention"], problems_and_checks)
+
 
 class FactsTests(unittest.TestCase):
     def test_visibility_verdict_comes_from_code(self):

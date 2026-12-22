@@ -592,6 +592,9 @@ class StaleProspectCheckoutRequest(BaseModel):
     redirect_url: Optional[str] = Field(None, max_length=2000)
     promo_code: Optional[str] = Field(None, max_length=100)
     payment_method: str = Field("card", pattern="^(card|bank_transfer)$")
+    # The seller pages' packages: add-ons paid in this same card payment
+    # ("listing_rewrite", "relaunch_strategy"; app/services/stale_prospect_addons.py).
+    addons: list[str] = Field(default_factory=list, max_length=5)
     # The visitor's UTM tags, first and latest tagged visit (app/services/attribution.py).
     attribution: Optional[dict] = None
     # Sent only when the visitor has accepted cookies: {"consent": true, "fbp",
@@ -612,7 +615,9 @@ class StaleProspectDetailsRequest(BaseModel):
     email: EmailStr
     # The form no longer asks for it; still checked when a client sends it.
     confirm_email: Optional[EmailStr] = None
-    mobile_number: str = Field(..., min_length=5, max_length=50)
+    # Optional on the seller pages' one-screen form (Dec 2026): "for a text
+    # when your report is ready". Blank or missing means no number.
+    mobile_number: Optional[str] = Field(None, max_length=50)
     # The analyst-review funnel's "send me occasional tips" box (None: not asked).
     marketing_opt_in: Optional[bool] = None
     # The visitor's UTM tags, first and latest tagged visit (app/services/attribution.py).

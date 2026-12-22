@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
 
 from app.db.database import get_db
-from app.models.models import AgencyPromoCode, StaleListingProspect
+from app.models.models import AgencyPromoCode, StaleListingProspect, StaleProspectAddonOrder
 from app.routers import stale_listings
 
 
@@ -68,6 +68,7 @@ class CheckoutPathsTest(unittest.TestCase):
         async with self.engine.begin() as conn:
             await conn.run_sync(lambda c: StaleListingProspect.__table__.create(c))
             await conn.run_sync(lambda c: AgencyPromoCode.__table__.create(c))
+            await conn.run_sync(lambda c: StaleProspectAddonOrder.__table__.create(c))
         async with self.Session() as db:
             db.add(StaleListingProspect(
                 property_code="4821", qr_token_hash="h1", property_address="1 Test Road",
@@ -118,6 +119,72 @@ class CheckoutPathsTest(unittest.TestCase):
             r = self.client.post(URL, json={"property_code": CODE, "payment_method": "card", "promo_code": "NOPE"})
         self.assertFalse(r.json().get("unlocked"))
         self.assertNotEqual(self._prospect().payment_method, "promo")
+
+    def _orders(self) -> list[StaleProspectAddonOrder]:
+        async def get():
+            async with self.Session() as db:
+                return list((await db.execute(select(StaleProspectAddonOrder))).scalars().all())
+        return asyncio.run(get())
+
+    def _pay_package(self, addons: list[str]) -> tuple[dict, dict]:
+        sent = {}
+
+        async def fake_create_checkout(**kwargs):
+            sent.update(kwargs)
+            return {"id": "chk_pkg", "checkout_url": "https://pay.example/chk_pkg"}
+
+        with mock.patch.object(stale_listings.sumup_service, "create_checkout", fake_create_checkout):
+            r = self.client.post(URL, json={"property_code": CODE, "payment_method": "card", "addons": addons})
+        self.assertEqual(r.status_code, 200, r.text)
+        return r.json(), sent
+
+    def test_a_package_charges_the_report_and_its_add_ons_in_one_payment(self) -> None:
+        report = stale_listings._stale_prospect_checkout_amount(self._prospect())
+        body, sent = self._pay_package(["listing_rewrite"])
+        self.assertEqual(sent["amount"], report + 199)
+        self.assertEqual(body["amount"], report + 199)
+        (order,) = self._orders()
+        self.assertEqual((order.status, order.amount, order.sumup_checkout_id), ("pending", 199, "chk_pkg"))
+
+    def test_both_add_ons_carry_the_bundle_saving(self) -> None:
+        report = stale_listings._stale_prospect_checkout_amount(self._prospect())
+        _body, sent = self._pay_package(["listing_rewrite", "relaunch_strategy", "listing_rewrite", "bogus"])
+        self.assertEqual(sent["amount"], report + 199 + 299 - 28)
+        (order,) = self._orders()
+        self.assertEqual(order.amount, 470)
+        self.assertIn("Bundle saving", order.items_json)
+
+    def test_paying_the_report_completes_its_add_ons(self) -> None:
+        self._pay_package(["relaunch_strategy"])
+
+        async def paid(_checkout_id):
+            return {"status": "PAID"}
+
+        with mock.patch.object(stale_listings.sumup_service, "get_checkout_status", paid), \
+                mock.patch("app.services.meta_capi.send_purchase", mock.AsyncMock()):
+            r = self.client.get("/api/v1/stale-listings/prospects/payment-status", params={"code": CODE})
+        self.assertEqual(r.json()["payment_status"], "completed")
+        (order,) = self._orders()
+        self.assertEqual(order.status, "completed")
+
+    def test_a_plain_checkout_makes_no_add_on_order(self) -> None:
+        self._pay_package([])
+        self.assertEqual(self._orders(), [])
+
+    def test_the_mobile_number_is_optional(self) -> None:
+        details = "/api/v1/stale-listings/prospects/details"
+        for phone in (None, "", "+44", "+44 "):
+            body = {"property_code": CODE, "full_name": "Sarah", "email": "sarah@example.com"}
+            if phone is not None:
+                body["mobile_number"] = phone
+            with mock.patch.object(stale_listings, "agent_campaign", mock.MagicMock(remember_agency_contact=mock.AsyncMock())):
+                r = self.client.post(details, json=body)
+            self.assertEqual(r.status_code, 200, (phone, r.text))
+        self.assertIsNone(self._prospect().contact_phone)
+        with mock.patch.object(stale_listings, "agent_campaign", mock.MagicMock(remember_agency_contact=mock.AsyncMock())):
+            bad = self.client.post(details, json={"property_code": CODE, "full_name": "Sarah",
+                                                  "email": "sarah@example.com", "mobile_number": "+44 1234"})
+        self.assertEqual(bad.status_code, 400)
 
 
 if __name__ == "__main__":

@@ -37,13 +37,17 @@ export interface PreviewFactor {
   verdict?: 'problem' | 'working_well' | 'check_with_agent';
   found?: string;
   why?: string;
+  /** How the seller pages label it (report_writer.factor_tag). */
+  tag?: FactorTag;
 }
 export interface PreviewLockedFactor {
   num?: number;
   key?: string;
   name?: string;
   subtext?: string;
+  tag?: FactorTag;
 }
+export type FactorTag = 'critical' | 'moderate' | 'minor';
 
 export interface PreviewData {
   overall_score?: number;
@@ -60,6 +64,8 @@ export interface PreviewData {
   locked_count?: number;
   revealed?: PreviewFactor[];
   locked?: PreviewLockedFactor[];
+  /** "3 critical · 7 moderate · 10 minor"; attention = critical + moderate. */
+  counts?: { critical: number; moderate: number; minor: number; attention: number };
 }
 
 export interface ProspectPreview {

@@ -20,6 +20,7 @@ import {
 import { readAgencyToken } from './agentSession';
 import { FactorFigures } from './FactorFigures';
 import { goToSection, PreviewPriceNote, SellerFaq, SellerHowItWorks, SellerInfoStyles, sellerNavFor, type SellerNav } from './SellerInfo';
+import { PACKAGE_ADDONS, packageExtras, SellerAssessment, SellerConfirmStep, SellerFunnelStyles, TrustFootnote, TrustpilotLine, type PackageKey } from './SellerFunnel';
 import {
   createProspectCheckout,
   downloadAgentReportPdf,
@@ -229,6 +230,7 @@ const LandingStep = ({
   afterForm,
   beforeStats,
   afterValue,
+  hideRating = false,
 }: {
   onSubmit: (code: string) => void;
   loading: boolean;
@@ -247,6 +249,8 @@ const LandingStep = ({
   value?: { heading: ReactNode; cards: { title: string; text: string }[] };
   /** Straight after the three feature boxes (the seller pages' How it works). */
   afterValue?: ReactNode;
+  /** The seller pages show their Trustpilot line instead of "Excellent ★★★★★". */
+  hideRating?: boolean;
 }) => {
   const [code, setCode] = useState('');
   const handleSubmit = (e: FormEvent) => {
@@ -326,6 +330,7 @@ const LandingStep = ({
             <div><b>91K+</b><span>Seller<br />Recommendations</span></div>
             <div><b>300+</b><span>Market Signals<br />Analyzed</span></div>
           </div>
+          {!hideRating && (
           <div className="slw-rating">
             <span>Excellent</span>
             <span className="slw-trustpilot-stars" aria-hidden="true">
@@ -333,6 +338,7 @@ const LandingStep = ({
             </span>
             <b>Based on verified customer feedback</b>
           </div>
+          )}
         </div>
       </div>
       {value ? (
@@ -1121,6 +1127,7 @@ const PaymentStep = ({
   reassure = false,
   guarantee = false,
   codeLink = false,
+  extras = [],
 }: {
   /** The /offer page's expert-reviewed report: say so, and when it comes. */
   expert?: boolean;
@@ -1128,6 +1135,8 @@ const PaymentStep = ({
   reassure?: boolean;
   /** The money-back guarantee on its own: /rm/seller's checkout (Dec 2026). */
   guarantee?: boolean;
+  /** Add-ons bought with the report (the seller pages' packages, SellerFunnel.tsx). */
+  extras?: { label: string; amount: number }[];
   /** /assess/seller and /assess/campaign (the marketing team, Dec 2026): no
    * promo-code box beside Card, which sent people looking for a code before
    * paying. A small "Have a code?" link opens a screen of its own for it. */
@@ -1145,7 +1154,9 @@ const PaymentStep = ({
   const [codeScreen, setCodeScreen] = useState(false);
   const snapshot = prospect.listing_snapshot || {};
   const image = snapshot.image || (snapshot.images && snapshot.images[0]) || '';
-  const price = prospectPrice(prospect);
+  const reportPrice = prospectPrice(prospect);
+  // The package's total: the report plus any add-ons chosen with it.
+  const price = reportPrice + extras.reduce((sum, line) => sum + line.amount, 0);
 
   const handlePayClick = () => {
     if (method === 'card') onPayCard();
@@ -1187,6 +1198,9 @@ const PaymentStep = ({
         {reassure && <HideChatWidget />}
         <h1>Enter your promo code</h1>
         <p className="slw-code-lead">Your code unlocks the full property assessment for {prospect.property_address}.</p>
+        {extras.length > 0 && (
+          <p className="slw-code-lead">A code covers the assessment. You can add the Listing Rewrite or Relaunch Strategy once your report is open.</p>
+        )}
         <form className="slw-code-card" onSubmit={applyCode}>
           <label htmlFor="slw-code-input">Promo code</label>
           <div className="slw-method slw-method-active">
@@ -1259,9 +1273,13 @@ const PaymentStep = ({
           <div className="slw-payment-breakdown">
             <OfferPill prospect={prospect} save />
             <div><span>{expert ? 'Expert Review & Recommendation' : 'Havlo Property Assessment'}</span><b><OfferPrice prospect={prospect} /></b></div>
+            {extras.map((line) => (
+              <div key={line.label}><span>{line.label}</span><b>{line.amount < 0 ? `\u2212${formatGbp(-line.amount)}` : formatGbp(line.amount)}</b></div>
+            ))}
             <div className="slw-payment-total"><span>Total due today</span><b>{formatGbp(price)}</b></div>
             {/* Right under the total, where people decide (the marketing team, Dec 2026). */}
             {(reassure || guarantee) && <MoneyBackGuarantee />}
+            {guarantee && <TrustpilotLine stacked />}
           </div>
         </div>
       </div>
@@ -2081,6 +2099,8 @@ export const StaleProspectWizard = ({
   // "See all findings" brings up the details form.
   // The analyst-review funnel starts owners and agents on its Initial scan.
   const [showDetailsForm, setShowDetailsForm] = useState(review ? false : ads !== 'owner');
+  // The seller pages' package (SellerFunnel.tsx): the report alone by default.
+  const [pkg, setPkg] = useState<PackageKey>('report');
   const leadPixelName = ads
     ? `${channel === 'review' ? 'Analyst Review' : channel === 'google' ? 'Google Ads' : channel === 'sell' ? 'Seller Page' : channel === 'rm' ? 'Rightmove Page' : channel === 'meta2' ? 'Meta2 Offer Page' : channel === 'promo' ? 'Promo Page' : channel === 'campaign' ? 'Campaign Page' : 'Meta Ads'} ${ads === 'agent' ? 'Agent' : 'Seller'} Listing Assessment`
     : undefined;
@@ -2406,7 +2426,7 @@ export const StaleProspectWizard = ({
     }
     // An agency's copy was opened from its /check/agent portfolio: back there.
     if (step === 'confirm' && prospect?.audience === 'agent' && !ads) navigate('/check/agent');
-    else if (step === 'confirm' && ads === 'owner' && showDetailsForm) setShowDetailsForm(false);
+    else if (step === 'confirm' && ads === 'owner' && showDetailsForm && !sellerNav) setShowDetailsForm(false);
     else if (step === 'not_found' || step === 'confirm') setStep('landing');
     else if (step === 'assessment') setStep('confirm');
     else if (step === 'payment') setStep('assessment');
@@ -2581,7 +2601,10 @@ export const StaleProspectWizard = ({
     setError('');
     try {
       const redirectUrl = withPaidMarker(window.location.href, 'card', adsCompletePath);
-      const result = await createProspectCheckout({ ...checkoutAccess(), payment_method: 'card', redirect_url: redirectUrl });
+      const result = await createProspectCheckout({
+        ...checkoutAccess(), payment_method: 'card', redirect_url: redirectUrl,
+        addons: sellerNav ? PACKAGE_ADDONS[pkg] : undefined,
+      });
       if (result.unlocked) {
         await afterUnlock();
       } else if (result.checkout_url) {
@@ -2769,6 +2792,7 @@ export const StaleProspectWizard = ({
               copy={ADS_COPY[ads].copy}
               discover={ADS_COPY[ads].discover}
               afterValue={sellerNav ? <SellerHowItWorks /> : undefined}
+              hideRating={Boolean(sellerNav)}
               value={ADS_COPY[ads].value}
               form={<AdsListingForm audience={ads} channel={channel} onSubmit={handleAdsSubmit} loading={loading} error={error} welcomeName={welcomeName} manual={manualNeeded} note={sellerNav ? <PreviewPriceNote refund /> : undefined} button={sellerNav ? 'Get My Free Preview' : undefined} />}
               afterForm={expert ? (
@@ -2777,10 +2801,10 @@ export const StaleProspectWizard = ({
                   <span>Full report <s className="slw-was-price">{formatGbp(USUAL_PRICE)}</s> <b>{formatGbp(reportPrice(OFFER_PRICE))}</b></span>
                 </p>
               ) : undefined}
-              beforeStats={showRecentStrip ? <div className="slw-recent-strip"><RecentAssessmentsStrip wide /></div> : undefined}
+              beforeStats={showRecentStrip ? <div className="slw-recent-strip"><RecentAssessmentsStrip wide anonymous={Boolean(sellerNav)} /></div> : undefined}
             />
           )}
-          {step === 'landing' && sellerNav && <SellerFaq />}
+          {step === 'landing' && sellerNav && <><SellerFaq /><TrustFootnote /></>}
           {step === 'finding' && (ads ? <AdsAnalysingStep /> : <FindingStep />)}
           {step === 'not_found' && <NotFoundStep onTryAgain={() => setStep('landing')} />}
           {review && step === 'confirm' && prospect && !showDetailsForm && waitingForReport && reportPendingStep}
@@ -2823,7 +2847,18 @@ export const StaleProspectWizard = ({
                 : undefined}
             />
           )}
-          {!review && step === 'confirm' && prospect && ads === 'owner' && !showDetailsForm && (
+          {!review && step === 'confirm' && prospect && sellerNav && (
+            <SellerConfirmStep
+              prospect={prospect}
+              onSubmit={handleDetailsSubmit}
+              onBack={() => setStep('landing')}
+              onStart={() => { if (metaFunnel) sendMetaFunnelEvent('AssessmentStarted', { access, propertyCode: prospect.property_code }); }}
+              loading={loading}
+              error={error}
+              initial={prefill}
+            />
+          )}
+          {!review && step === 'confirm' && prospect && ads === 'owner' && !showDetailsForm && !sellerNav && (
             <AdsSellerSummary
               prospect={prospect}
               access={access}
@@ -2835,11 +2870,24 @@ export const StaleProspectWizard = ({
               expert={expert}
             />
           )}
-          {!review && step === 'confirm' && prospect && showDetailsForm && (
+          {!review && step === 'confirm' && prospect && showDetailsForm && !sellerNav && (
             <ConfirmStep prospect={prospect} onSubmit={handleDetailsSubmit} loading={loading} error={error} initial={prefill} />
           )}
           {!review && (step === 'assessment' || step === 'payment') && prospect && waitingForReport && reportPendingStep}
-          {!review && step === 'assessment' && prospect && !waitingForReport && (
+          {!review && step === 'assessment' && prospect && !waitingForReport && sellerNav && (
+            <SellerAssessment
+              prospect={prospect}
+              access={access}
+              onChoose={(choice) => {
+                setPkg(choice);
+                if (metaFunnel) {
+                  sendMetaFunnelEvent('InitiateCheckout', { access, propertyCode: prospect.property_code, params: checkoutPixelParams(prospect) });
+                }
+                setStep('payment');
+              }}
+            />
+          )}
+          {!review && step === 'assessment' && prospect && !waitingForReport && !sellerNav && (
             <AssessmentStep
               prospect={prospect}
               access={access}
@@ -2864,6 +2912,7 @@ export const StaleProspectWizard = ({
               expert={expert}
               reassure={reassureAtCheckout}
               guarantee={!!sellerNav}
+              extras={sellerNav ? packageExtras(pkg) : []}
               codeLink={ads === 'owner' && (channel === 'meta' || channel === 'campaign')}
             />
           )}
@@ -2895,6 +2944,7 @@ export const StaleProspectWizard = ({
       <WizardStyles />
       {ads && <AdsStyles />}
       {sellerNav && <SellerInfoStyles />}
+      {sellerNav && <SellerFunnelStyles />}
       {(review || expert) && <ReviewStyles />}
     </div>
   );
