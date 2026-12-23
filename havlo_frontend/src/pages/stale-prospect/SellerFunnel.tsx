@@ -281,7 +281,11 @@ const REVIEWS = [
   },
 ];
 
-const SAMPLE_PDF = '/sample-report/havlo-sample-assessment.pdf';
+// The sample report's 11 pages as images (public/sample-report/pages, drawn
+// from havlo-sample-assessment.pdf). Not the PDF itself in a frame: iPhone
+// Safari only ever shows a framed PDF's first page (the user's video, 23 Dec).
+// If the PDF changes, render its pages again at 1240px wide.
+const SAMPLE_PAGES = Array.from({ length: 11 }, (_, i) => `/sample-report/pages/page-${String(i + 1).padStart(2, '0')}.webp`);
 
 const SampleReportModal = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
@@ -295,10 +299,14 @@ const SampleReportModal = ({ onClose }: { onClose: () => void }) => {
     <div className="sfn-modal" role="dialog" aria-modal="true" aria-label="Sample Havlo report" onClick={onClose}>
       <div className="sfn-modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="sfn-modal-head">
-          <b>Sample Havlo report</b>
+          <b>Sample Havlo report <small>{SAMPLE_PAGES.length} pages</small></b>
           <button type="button" onClick={onClose} aria-label="Close">&times;</button>
         </div>
-        <iframe src={`${SAMPLE_PDF}#view=FitH`} title="Sample Havlo report" />
+        <div className="sfn-modal-pages">
+          {SAMPLE_PAGES.map((src, i) => (
+            <img key={src} src={src} alt={`Sample report, page ${i + 1} of ${SAMPLE_PAGES.length}`} width={1240} height={1754} loading={i < 2 ? 'eager' : 'lazy'} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -770,7 +778,10 @@ export const SellerFunnelStyles = () => (
     .sfn-modal-box{background:#fff;border-radius:16px;width:min(920px,100%);height:min(88vh,1100px);display:flex;flex-direction:column;overflow:hidden}
     .sfn-modal-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #ececf1}
     .sfn-modal-head button{background:none;border:none;font-size:28px;line-height:1;cursor:pointer;color:#334155}
-    .sfn-modal iframe{flex:1;border:0;width:100%}
+    .sfn-modal-head small{font-weight:500;color:#64748b;font-size:13px;margin-left:6px}
+    .sfn-modal-pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#eef0f3;padding:14px;display:flex;flex-direction:column;gap:14px}
+    .sfn-modal-pages img{display:block;width:100%;height:auto;background:#fff;border-radius:6px;box-shadow:0 4px 16px rgba(31,32,36,.12)}
+    @media (max-width:860px){.sfn-modal{padding:10px}.sfn-modal-box{height:92vh}.sfn-modal-pages{padding:8px;gap:8px}}
     @media (max-width:860px){
       .sfn-confirm-card,.sfn-top,.sfn-property,.sfn-findings,.sfn-included,.sfn-reviews,.sfn-packages{grid-template-columns:1fr}
       .sfn-confirm-photo{min-height:200px}
