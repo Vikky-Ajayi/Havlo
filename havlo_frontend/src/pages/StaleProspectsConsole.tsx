@@ -277,6 +277,9 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
   const [addonsOnly, setAddonsOnlyRaw] = useState(false);
   const [addonsPaidCount, setAddonsPaidCount] = useState(0);
   const [releasingId, setReleasingId] = useState<string | null>(null);
+  // Leads marked as tests are left out of the list and counts unless shown.
+  const [includeTests, setIncludeTestsRaw] = useState(false);
+  const setIncludeTests = (v: boolean) => { setIncludeTestsRaw(v); setAbandonedPage(0); };
   const [abandonedPage, setAbandonedPage] = useState(0);
   const abandonedSearch = abandonedSearchRaw;
   const includeUnsubscribed = includeUnsubscribedRaw;
@@ -300,6 +303,7 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
         audience: audienceFilter || undefined,
         awaitingReview: awaitingReviewOnly,
         addonsPaid: addonsOnly,
+        includeTests,
         q: abandonedSearch.trim() || undefined,
         country,
         limit: PAGE_SIZE,
@@ -315,7 +319,20 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
     } finally {
       setAbandonedLoading(false);
     }
-  }, [includeUnsubscribed, stageFilter, sourceFilter, audienceFilter, awaitingReviewOnly, addonsOnly, abandonedSearch, abandonedPage, country]);
+  }, [includeUnsubscribed, includeTests, stageFilter, sourceFilter, audienceFilter, awaitingReviewOnly, addonsOnly, abandonedSearch, abandonedPage, country]);
+
+  // A test run (e.g. the ads agency's own): out of the figures, or back in.
+  const markTestLead = async (item: StaleProspectAbandonedItem, test: boolean) => {
+    setFollowUpNotice('');
+    setAbandonedError('');
+    try {
+      await api.staleProspectsConsoleMarkTestLead(item.prospect_id, test);
+      setFollowUpNotice(test ? `${item.property_address} is marked as a test and left out of the figures.` : `${item.property_address} counts in the figures again.`);
+      await loadAbandoned();
+    } catch (e) {
+      setAbandonedError(e instanceof Error ? e.message : 'Could not change that lead.');
+    }
+  };
 
   // "Release now" for an analyst-review report held for the analyst.
   const releaseReport = async (item: StaleProspectAbandonedItem) => {
@@ -1267,6 +1284,10 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
                 <input type="checkbox" checked={includeUnsubscribed} onChange={e => setIncludeUnsubscribed(e.target.checked)} />
                 Include unsubscribed
               </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#555' }}>
+                <input type="checkbox" checked={includeTests} onChange={e => setIncludeTests(e.target.checked)} />
+                Show test leads
+              </label>
             </div>
 
             {abandonedError && <p style={{ color: '#B91C1C', fontWeight: 700, fontSize: 13 }}>{abandonedError}</p>}
@@ -1348,9 +1369,15 @@ export const StaleProspectsConsole = ({ country = 'UK' }: { country?: 'UK' | 'US
                           <div>{item.payment_status}{item.unlocked_at ? ` · ${fmtDate(item.unlocked_at)}` : ''}</div>
                           {item.test_order && (
                             <span style={{ display: 'inline-block', marginTop: 4, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: '#FEF3C7', color: '#92400E' }}>
-                              Test order · not sent to Meta
+                              {item.test_lead ? 'Test lead · not in the figures' : 'Test order · not sent to Meta'}
                             </span>
                           )}
+                          <div>
+                            <button type="button" onClick={() => markTestLead(item, !item.test_lead)}
+                              style={{ marginTop: 4, padding: 0, border: 0, background: 'none', color: '#6B7280', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}>
+                              {item.test_lead ? 'Count it again' : 'Mark as test'}
+                            </button>
+                          </div>
                           {item.trustpilot_invited_at && (
                             <div style={{ color: '#00804A', fontSize: 12, fontWeight: 600, marginTop: 4 }}>
                               Trustpilot invite sent · {fmtDate(item.trustpilot_invited_at)}

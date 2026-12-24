@@ -230,7 +230,7 @@ export const SellerConfirmStep = ({
 // What each factor's full section gives them (the "In your full report" line
 // under a free finding): the paid report's "What to do" for it.
 const FULL_REPORT_TEASER: Record<string, string> = {
-  visibility: 'the buyer search price bands your listing sits in, and whether a change would reach more buyers',
+  visibility: 'your recommended price, the pricing scenarios and your 30-day plan',
   engagement: 'the figures to ask your agent for, and what each one tells you',
   asking_price: 'how your price compares with what buyers actually paid nearby, and what to do about it',
   pricing_range: 'a recommended price range, with what each choice means for buyers and for you',
@@ -497,6 +497,7 @@ export const SellerAssessment = ({
                 <Tag tag={f.tag} />
                 {f.key === 'photography' && f.verdict !== 'check_with_agent' && <span className="sfn-tag sfn-tag-photo">Based on your photos</span>}
               </p>
+              {f.headline && <p className="sfn-finding-head">{f.headline}</p>}
               <ExpandableText text={f.found || ''} maxChars={260} />
               {f.key && FULL_REPORT_TEASER[f.key] && (
                 <p className="sfn-teaser"><Lock /> <span><b>In your full report:</b> {FULL_REPORT_TEASER[f.key]}</span></p>
@@ -707,6 +708,7 @@ export const SellerFunnelStyles = () => (
     .sfn-finding{padding:18px;margin-bottom:14px}
     .slw-page.slw-ads .sfn-finding h4{font-size:17px;margin:0}
     .sfn-finding-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+    .sfn-finding-head{margin:0 0 6px;font-size:16px;font-weight:800;line-height:1.35}
     .sfn-finding p,.sfn-finding .slw-expandable{font-size:14.5px;line-height:1.55;color:#334155}
     .sfn-teaser{display:flex;gap:8px;align-items:flex-start;background:#f5ecfb;border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:13.5px;color:#4b2a5e}
     .sfn-teaser svg{color:#A409D2;flex:none;margin-top:2px}

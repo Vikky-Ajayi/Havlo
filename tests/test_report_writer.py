@@ -49,6 +49,12 @@ class ScrubTests(unittest.TestCase):
     def test_other_street_names_caught_too(self):
         self.assertNotIn("Oak Avenue", rw.scrub_place_names("Homes on Oak Avenue sell fast.", SNAPSHOT))
 
+    def test_features_of_the_home_are_not_street_names(self):
+        # Troy's test (Dec 2026): "Change 'Rear Graden' to 'Rear Garden'" became "... to 'your street'".
+        text = "Change 'Rear Graden' to 'Rear Garden' in the key features. An End Terrace with a Private Drive."
+        self.assertEqual(rw.scrub_place_names(text, SNAPSHOT), text)
+        self.assertIn("your property", rw.scrub_place_names("The garden backs onto Thorn Close.", SNAPSHOT))
+
 
 class WriteTests(unittest.TestCase):
     def write(self, payload):
@@ -131,7 +137,8 @@ class WriteTests(unittest.TestCase):
                 f.update(verdict="problem", severity=5)
         rep = self.write(ai_report(factors=factors))
         revealed = [r["key"] for r in rw.v2_preview(rep)["revealed"]]
-        self.assertEqual(revealed[0], "agent_marketing")
+        # Visibility leads whenever it's a problem (Troy, Dec 2026), then by severity.
+        self.assertEqual(revealed[:2], ["visibility", "agent_marketing"])
 
     def test_preview_tags_and_counts_match_the_report(self):
         # The seller pages' "3 critical · 7 moderate · 10 minor" and "N of 20 need attention".
@@ -199,6 +206,64 @@ class PaidWriterTests(unittest.TestCase):
         self.assertIn("Detailed visibility", vis["found"])
         eng = next(f for f in paid["factors"] if f["key"] == "engagement")
         self.assertEqual(eng["verdict"], "check_with_agent")  # still forced
+
+    def run_paid(self, intel, summary_score=None):
+        from app.services import agent_report
+
+        with mock.patch.object(groq_service, "_report_chat", return_value=response(ai_report())):
+            free = asyncio.run(rw.write_free_report(SNAPSHOT, asking_price=390_000, advertised_days=96))
+        detail = {"factors": [{"key": f["key"], "verdict": "working_well", "found": f"Detailed {f['key']}.",
+                               "why": "because", "action": "do it"} for f in rf.FACTORS],
+                  "overall_score": summary_score}
+
+        async def go():
+            with mock.patch.object(agent_report, "build_intel", return_value=intel), \
+                    mock.patch.object(groq_service, "_report_chat", return_value=response(detail)):
+                return await rw.write_paid_report(object(), free, SNAPSHOT, asking_price=390_000, advertised_days=96)
+
+        return free, asyncio.run(go())
+
+    def test_paid_keeps_the_preview_score(self):
+        # Troy's test (Dec 2026): 48 on the preview, 45 once paid.
+        intel = {"market": {"for_sale": 23}, "sold": {"count_12m": 31}, "sources": {"nearby": "rightmove"}}
+        free, paid = self.run_paid(intel, summary_score=30)
+        self.assertEqual(free["overall_score"], 44)
+        self.assertEqual(paid["overall_score"], 44)
+
+    def test_thin_live_data_is_said_not_scored(self):
+        # The live search came back empty, so only Havlo's own records in the district
+        # (Troy's test: "1 home for sale in NN1", competition scored 85 as working well).
+        from app.services import report_v2_pdf
+
+        intel = {"area_label": "in NN1", "basis_label": "homes for sale",
+                 "sources": {"nearby": "records", "nearby_area": "in NN1"},
+                 "market": {"for_sale": 1, "alternatives": 0, "new_30": [], "competing": [{"price": 325000, "bedrooms": 4}]},
+                 "vendor_view": {"agreed_since_listed": 0, "reduced_nearby": 1, "sold_since_listed": 3},
+                 "sold": {"count_12m": 56, "median_12m": 230000}}
+        _free, paid = self.run_paid(intel)
+        comp = next(f for f in paid["factors"] if f["key"] == "active_competition")
+        self.assertEqual(comp["verdict"], "check_with_agent")
+        self.assertTrue(comp["data_limited"])
+        self.assertIsNone(paid["competition"])  # the page says it couldn't check the homes for sale
+        scores = report_v2_pdf.scores_from_factors(paid["factors"])
+        self.assertNotIn("competition", scores)
+        self.assertIn("pricing", scores)
+        self.assertEqual(report_v2_pdf.unscored_areas(paid["factors"]), ["competition"])
+        facts = rw.factor_facts(__import__("app.services.report_analysis", fromlist=["x"]).analyse(
+            SNAPSHOT, asking_price=390_000, intel=intel))
+        data = facts["active_competition"]["data"]
+        self.assertIn("couldn't be checked", data["data_note"])
+        self.assertNotIn("homes_for_sale_now", data.get("market") or {})
+        self.assertEqual(data["market"]["sold_last_12_months"], 56)  # the Land Registry sales stay
+
+    def test_live_search_still_judged(self):
+        intel = {"sources": {"nearby": "rightmove"}, "market": {"for_sale": 6, "alternatives": 0, "competing": []},
+                 "sold": {"count_12m": 20}}
+        _free, paid = self.run_paid(intel)
+        comp = next(f for f in paid["factors"] if f["key"] == "active_competition")
+        self.assertEqual(comp["verdict"], "working_well")  # no alternatives near the price: forced
+        self.assertNotIn("data_limited", comp)
+        self.assertIsNotNone(paid["competition"])
 
     def test_market_facts_extraction(self):
         intel = {"market": {"for_sale": 12, "competing": []}, "headline": {"dom_benchmark": 55},

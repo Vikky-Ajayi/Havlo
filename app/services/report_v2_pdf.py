@@ -81,10 +81,20 @@ if not sps._PDF_LIBS_IMPORT_ERROR:
     }
 
 
+def unscored_areas(factors: list[dict[str, Any]]) -> list[str]:
+    """Areas left unscored because one of their factors had too little live
+    data to judge (the competition, when the live search came back empty)."""
+    limited = {f.get("key") for f in factors if f.get("data_limited")}
+    return [area for area, keys in AREA_FACTORS.items() if limited.intersection(keys)]
+
+
 def scores_from_factors(factors: list[dict[str, Any]]) -> dict[str, int]:
     by_key = {f.get("key"): f for f in factors}
     out: dict[str, int] = {}
+    skip = set(unscored_areas(factors))
     for area, keys in AREA_FACTORS.items():
+        if area in skip:
+            continue
         points = []
         for k in keys:
             f = by_key.get(k)
@@ -428,9 +438,13 @@ def generate_v2_report_pdf(prospect: Any, report: dict[str, Any] | None = None) 
     scores = scores_from_factors(factors)
     bars_w = W - 24 - 42 * mm - 8
     bars: list = []
+    unscored = set(unscored_areas(factors))
     for key, label in SCORE_LABELS.items():
         if key in scores:
             bars += [sps._ReportScoreBar(label, scores[key], w=bars_w), Spacer(1, 6)]
+        elif key in unscored:
+            bars += [Paragraph(f"<b>{_esc(label)}</b>: not scored, too little live data to judge", st["muted"]),
+                     Spacer(1, 6)]
     score = report.get("overall_score")
     gauge = [sps._ReportScoreGauge(score if isinstance(score, (int, float)) else 50, w=118, radius=44), Spacer(1, 3),
              Paragraph(f'<b>{_esc(score if score is not None else "—")}</b><font size="12">/100</font>', st["score_num"]),

@@ -86,18 +86,34 @@ const AREA_FACTORS: Record<string, string[]> = {
 };
 const PROBLEM_POINTS: Record<number, number> = { 5: 20, 4: 35, 3: 50, 2: 62, 1: 72 };
 
+// Areas with a factor that had too little live data to judge (the
+// competition, when the live search came back empty): shown as not scored.
+export const unscoredAreas = (factors: { key?: string; data_limited?: boolean }[]): string[] => {
+  const limited = new Set(factors.filter((f) => f.data_limited).map((f) => f.key));
+  return Object.entries(AREA_FACTORS).filter(([, keys]) => keys.some((k) => limited.has(k))).map(([area]) => area);
+};
+
 export const scoresFromFactors = (
-  factors: { key?: string; verdict?: string; severity?: number }[],
+  factors: { key?: string; verdict?: string; severity?: number; data_limited?: boolean }[],
 ): Record<string, number> => {
   const byKey = new Map(factors.map((f) => [f.key, f]));
   const out: Record<string, number> = {};
+  const skip = new Set(unscoredAreas(factors));
   for (const [area, keys] of Object.entries(AREA_FACTORS)) {
+    if (skip.has(area)) continue;
     const points = keys.map((k) => byKey.get(k)).filter(Boolean).map((f) =>
       f!.verdict === 'working_well' ? 85 : f!.verdict === 'problem' ? (PROBLEM_POINTS[f!.severity ?? 3] ?? 50) : 60);
     if (points.length) out[area] = Math.round(points.reduce((a, b) => a + b, 0) / points.length);
   }
   return out;
 };
+
+export const UnscoredBar = ({ label }: { key?: string; label: string }) => (
+  <div className="slw-score-bar-row">
+    <div className="slw-score-bar-label"><span>{label}</span><b style={{ color: '#6B7280', fontWeight: 600 }}>Not scored</b></div>
+    <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6B7280' }}>Too little live data to judge this time.</p>
+  </div>
+);
 
 export const ScoreBar = ({ label, value }: { key?: string; label: string; value: number }) => {
   const color = value < 45 ? '#E33709' : value < 65 ? '#F5A623' : '#00C08B';

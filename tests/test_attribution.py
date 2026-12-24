@@ -98,6 +98,14 @@ class TestOrderTests(unittest.TestCase):
             self.assertFalse(at.count_as_sale(self.prospect(contact_email="Tester@gmail.com")))
             self.assertTrue(at.count_as_sale(self.prospect()))
 
+    def test_a_lead_marked_as_a_test_never_counts(self):
+        from datetime import datetime, timezone
+        marked = self.prospect(test_lead_at=datetime(2026, 12, 24, tzinfo=timezone.utc))
+        self.assertTrue(at.is_test_order(marked))
+        self.assertFalse(at.count_as_sale(marked))
+        self.assertFalse(at.order_counts_as_sale(SimpleNamespace(status="completed", payment_method="card"), marked))
+        self.assertTrue(at.count_as_sale(self.prospect(test_lead_at=None)))
+
     def test_unpaid_never_counts(self):
         self.assertFalse(at.count_as_sale(self.prospect(payment_status="pending")))
         self.assertFalse(at.count_as_sale(self.prospect(payment_method="bank_transfer")))

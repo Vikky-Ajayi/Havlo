@@ -15,6 +15,8 @@ import {
   SoldPricesList,
   firstSentence,
   scoresFromFactors,
+  unscoredAreas,
+  UnscoredBar,
   splitIntoThree,
 } from './reportParts';
 import { readAgencyToken } from './agentSession';
@@ -45,7 +47,6 @@ import {
 import { ADS_COPY, AdsAnalysingStep, AdsListingForm, AdsSellerSummary, AdsStyles, ViewsNotice } from './AdsLanding';
 import { OFFER_PRICE, USUAL_PRICE } from './offer';
 import { reportPrice } from '../../lib/yearEnd';
-import { RecentAssessmentsStrip } from './RecentAssessmentsStrip';
 import { API_BASE } from '../../lib/api';
 import {
   ReviewDetailsStep,
@@ -852,7 +853,8 @@ const AssessmentStep = ({
   const isV2 = preview.version === 2;
   const revealed = isV2
     ? (preview.revealed || []).map((f) => ({
-        title: f.name, description: f.found, verdict: f.verdict, icon: undefined as string | undefined,
+        title: f.name, description: f.headline ? `${f.headline}. ${f.found || ''}` : f.found, verdict: f.verdict,
+        icon: undefined as string | undefined,
         _photo_verified: f.key === 'photography' && f.verdict !== 'check_with_agent',
       }))
     : (preview.key_issues || []);
@@ -1321,7 +1323,6 @@ const PaymentStep = ({
               A Havlo listing expert reviews your property and emails your report and recommendations within 72 hours.
             </p>
           )}
-          {reassure && <div className="slw-checkout-strip"><RecentAssessmentsStrip wide /></div>}
           <PreparedFor address={prospect.property_address} />
           {reassure && <SampleReportPage />}
         </>
@@ -1560,6 +1561,7 @@ const FullReportStep = ({
       (V2_VERDICT_ORDER.indexOf(a.verdict || 'working_well') - V2_VERDICT_ORDER.indexOf(b.verdict || 'working_well'))
       || ((b.severity ?? 0) - (a.severity ?? 0)) || ((a.num ?? 0) - (b.num ?? 0)));
     const areaScores = scoresFromFactors(factors);
+    const unscored = unscoredAreas(factors);
     const topActions = (data.top_actions || []).filter((t) => t && t.title);
     const problemFactors = bySeverity.filter((f) => f.verdict === 'problem');
     const box1 = topActions.length ? topActions.map((t) => t.title) : problemFactors.slice(0, 3).map((f) => PLAN_TASK[f.key || ''] || f.name || '');
@@ -1624,8 +1626,9 @@ const FullReportStep = ({
             )}
             {data.pricing_line ? <p className="slw-factor-summary-pricing">{data.pricing_line}</p> : null}
             <div className="slw-factor-summary-bars">
-              {Object.entries(SCORE_LABELS).filter(([key]) => areaScores[key] != null).map(([key, label]) => (
-                <ScoreBar key={key} label={label} value={areaScores[key]} />
+              {Object.entries(SCORE_LABELS).map(([key, label]) => (
+                areaScores[key] != null ? <ScoreBar key={key} label={label} value={areaScores[key]} />
+                  : unscored.includes(key) ? <UnscoredBar key={key} label={label} /> : null
               ))}
             </div>
           </div>
@@ -2119,12 +2122,11 @@ export const StaleProspectWizard = ({
   // app/services/analyst_review.py), with the add-ons offered straight after
   // paying and "Your analyst is on it" after that.
   const expert = journey === 'offer';
-  // The "Recently assessed on Havlo" strip above the stats card: the /offer
-  // page and the Meta ads seller page (/assess/seller).
   // The promo-code page (/assess/promo, no tracking) and the year-end page
   // (/assess/campaign) are the same journey as /assess/seller (AdsPages.tsx).
+  // (The "Recently assessed on Havlo" strip was removed in Dec 2026: anyone
+  // can paste anyone's listing, so a real street could appear publicly scored.)
   const sellerCopy = ads === 'owner' && (channel === 'promo' || channel === 'campaign');
-  const showRecentStrip = expert || (ads === 'owner' && channel === 'meta') || sellerCopy;
   // /assess/seller's journey events for Meta (metaFunnel.ts; the marketing
   // team's tracking brief, Nov 2026), and /assess/campaign's the same way.
   const metaFunnel = ads === 'owner' && (channel === 'meta' || channel === 'campaign');
@@ -2801,7 +2803,6 @@ export const StaleProspectWizard = ({
                   <span>Full report <s className="slw-was-price">{formatGbp(USUAL_PRICE)}</s> <b>{formatGbp(reportPrice(OFFER_PRICE))}</b></span>
                 </p>
               ) : undefined}
-              beforeStats={showRecentStrip ? <div className="slw-recent-strip"><RecentAssessmentsStrip wide anonymous={Boolean(sellerNav)} /></div> : undefined}
             />
           )}
           {step === 'landing' && sellerNav && <><SellerFaq /><TrustFootnote /></>}
@@ -3272,15 +3273,10 @@ export const WizardStyles = () => (
     .slw-locked-unlock{background:none;border:none;padding:0;color:#A409D2;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
     /* Limited-time offer (the /offer page's £59): the usual price crossed out, and a badge. */
     .slw-was-price{text-decoration:line-through;text-decoration-thickness:2px;opacity:.7;font-weight:500}
-    /* /offer landing: the limited-time price under the form. /offer and
-       /assess/seller: the recently-assessed strip just above the stats card. */
+    /* /offer landing: the limited-time price under the form. */
     .slw-offer-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:18px 0 0;font-family:'Inter',sans-serif;font-size:15px;color:#1F1F1E}
     .slw-offer-line b{color:#A409D2;font-weight:800}
     .slw-offer-line .slw-was-price{color:#737b86}
-    .slw-recent-strip{position:relative;z-index:2;max-width:980px;margin:34px auto 0}
-    /* The stats card sits close under the strip (about 90px on desktop). */
-    .slw-recent-strip + .slw-hero-image{margin-top:-160px}
-    @media (max-width:768px){.slw-recent-strip{margin-top:26px}.slw-recent-strip + .slw-hero-image{margin-top:-137px}}
     .slw-offer-pill{display:inline-block;align-self:center;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.2;padding:5px 10px;border-radius:999px;background:#F3E6FB;color:#6B0890;white-space:nowrap}
     .slw-paybar-cta{display:flex;flex-direction:column;align-items:center;gap:6px}
     .slw-locked-unlock-wrap{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
@@ -3383,7 +3379,6 @@ export const WizardStyles = () => (
     .slw-sellers-count{display:flex;align-items:center;gap:8px;margin:0 0 30px;font-size:15px;line-height:1.4;color:#5f6368}
     .slw-sellers-count b{color:#067647}
     .slw-sellers-count svg{flex:none;width:20px;height:20px;color:#A409D2}
-    .slw-checkout-strip{max-width:720px;margin:36px auto 0;overflow:hidden;contain:inline-size}
     .slw-checkout-paybar{display:none}
     .slw-page:has(.slw-checkout-paybar){padding-bottom:0}
     @media (max-width:768px){

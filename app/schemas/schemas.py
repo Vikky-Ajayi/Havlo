@@ -1003,6 +1003,8 @@ class StaleProspectAbandonedItem(BaseModel):
     came_from: dict = Field(default_factory=dict)
     # Unlocked with the free promo code or placed from an internal address.
     test_order: bool = False
+    # Marked as a test lead in the console: left out of the figures.
+    test_lead: bool = False
     # When their Trustpilot review invitation was requested (promo code).
     trustpilot_invited_at: Optional[str] = None
 

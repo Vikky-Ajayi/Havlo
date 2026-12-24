@@ -935,13 +935,12 @@ async def start_ads_assessment(
 
 
 @public_router.get("/offer/recent-assessments")
-async def offer_recent_assessments(db: AsyncSession = Depends(get_db)) -> dict:
-    """Recently assessed properties (photo, street, Saleability Score) for the
-    scrolling strip on the /offer and /assess/seller landing pages
-    (recent_assessments.py)."""
-    from app.services import recent_assessments
-
-    return {"items": await recent_assessments.recent(db)}
+async def offer_recent_assessments() -> dict:
+    """Always empty. The "Recently assessed" strip (photo, street, Saleability
+    Score) was taken off the site in Dec 2026: anyone can paste anyone's
+    listing, so a real street could appear publicly scored without the owner
+    knowing. Kept so a page cached from before gets an empty list."""
+    return {"items": []}
 
 
 class MetaEventRequest(BaseModel):
@@ -2499,6 +2498,9 @@ async def list_abandoned_prospects(
     addons_paid: bool = Query(
         default=False, description="Only people who've paid for an optional service (Listing Rewrite, Relaunch Strategy)."
     ),
+    include_tests: bool = Query(
+        default=False, description="Include leads marked as tests (left out of the list and the counts otherwise)."
+    ),
     q: str | None = Query(default=None, description="Search property address, property code, contact name, or contact email"),
     country: str = Query(default="UK", pattern="^(UK|US)$"),
     limit: int = Query(default=50, ge=1, le=200),
@@ -2523,6 +2525,8 @@ async def list_abandoned_prospects(
         filters.append(StaleListingProspect.audience == audience)
     if not include_unsubscribed:
         filters.append(StaleListingProspect.unsubscribed_at.is_(None))
+    if not include_tests:
+        filters.append(StaleListingProspect.test_lead_at.is_(None))
     if q:
         like = f"%{q.strip()}%"
         filters.append(
@@ -2642,6 +2646,7 @@ async def list_abandoned_prospects(
             addon_orders=addon_orders.get(p.id, []),
             came_from=attribution.summary(p),
             test_order=attribution.is_test_order(p),
+            test_lead=p.test_lead_at is not None,
             trustpilot_invited_at=_iso(p.trustpilot_invited_at),
         )
         for p, emails_sent, sms_sent in rows
@@ -2700,6 +2705,22 @@ async def get_console_prospect(prospect_id: str, db: AsyncSession = Depends(get_
         contact_email=prospect.contact_email,
         contact_phone=prospect.contact_phone,
     )
+
+
+@public_router.post("/prospects-console/prospects/{prospect_id}/test-lead")
+async def mark_console_test_lead(prospect_id: str, test: bool = Query(default=True),
+                                 db: AsyncSession = Depends(get_db)) -> dict:
+    """Mark a lead as a test (or not): a test is left out of the Follow Up list
+    and counts and is never counted as a sale (attribution.is_test_order)."""
+    try:
+        prospect = await db.get(StaleListingProspect, uuid.UUID(prospect_id))
+    except ValueError:
+        prospect = None
+    if not prospect:
+        raise HTTPException(status_code=404, detail="Prospect not found.")
+    prospect.test_lead_at = (prospect.test_lead_at or datetime.now(timezone.utc)) if test else None
+    await db.commit()
+    return {"prospect_id": prospect_id, "test_lead": prospect.test_lead_at is not None}
 
 
 @public_router.patch("/prospects-console/prospects/{prospect_id}/report", response_model=StaleProspectConsoleDetail)

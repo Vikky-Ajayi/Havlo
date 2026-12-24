@@ -237,6 +237,35 @@ _STREET_SUFFIX = re.compile(
 )
 
 
+# Words that make "<Word> Garden/Terrace/Drive/View/..." a feature of a home or
+# its setting, not a street name: "Rear Garden", "End Terrace", "Private
+# Drive", "Sea View", "Car Park". The generic street pattern leaves these
+# alone (Dec 2026: "Change 'Rear Graden' to 'Rear Garden'" came out as
+# "... to 'your street'"). The listing's own street is still always scrubbed
+# by _address_phrases.
+_FEATURE_WORDS = frozenset("""
+    a an the this that your our their its his her my and or with of in on to for at by from near off
+    rear front back side private enclosed walled landscaped communal shared mature large generous good
+    small big lovely beautiful pretty sunny sun secluded lawned tiered raised decked paved gravel block
+    long short low easy open wide extended delightful stunning spacious compact attractive charming
+    established manicured wraparound allocated residents resident visitor visitors own well level sloping
+    double single twin triple first second third ground lower upper top bottom
+    south north east west facing southerly northerly easterly westerly
+    roof winter kitchen cottage family courtyard summer conservatory orangery garden gardens
+    mid end semi terrace terraced detached townhouse town market village country countryside rural sea
+    river lake canal field fields woodland park car bus train tennis playing retail business leisure
+    sports golf cricket football school schools church local nearby nearest new old victorian edwardian
+    georgian period modern contemporary traditional character
+""".split())
+
+
+def _street_or_feature(match: re.Match, replacement: str) -> str:
+    words = match.group(1).split()
+    if any(w.lower() in _FEATURE_WORDS for w in words):
+        return match.group(0)
+    return replacement
+
+
 def _address_phrases(snapshot: dict[str, Any]) -> list[str]:
     """Street/house names from the listing address, longest first, so the
     exact address never survives in the AI's text."""
@@ -263,7 +292,8 @@ def scrub_place_names(text: str, snapshot: dict[str, Any], *, agent: bool = Fals
     replacement = "this property" if agent else "your property"
     for phrase in _address_phrases(snapshot):
         text = re.sub(rf"\b{re.escape(phrase)}\b", replacement, text, flags=re.IGNORECASE)
-    text = _STREET_SUFFIX.sub("your street" if not agent else "the street", text)
+    street = "your street" if not agent else "the street"
+    text = _STREET_SUFFIX.sub(lambda m: _street_or_feature(m, street), text)
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
@@ -302,7 +332,8 @@ def factor_facts(a: dict[str, Any], *, agent: bool = False) -> dict[str, Any]:
     guide = a.get("guide_range")
     desc = a.get("description") or {}
     media = a.get("media") or {}
-    market = {k: v for k, v in (a.get("market") or {}).items() if v not in (None, "", [], {})}
+    market = {k: v for k, v in (a.get("market") or {}).items()
+              if v not in (None, "", [], {}) and k not in ("live_listings_searched", "live_listings_note")}
     gaps = a.get("marketing_gaps") or []
     facts: dict[str, dict[str, Any]] = {}
     sections = a.get("listing") or {}
@@ -311,9 +342,10 @@ def factor_facts(a: dict[str, Any], *, agent: bool = False) -> dict[str, Any]:
         """These sections of the listing page, as they appear on it."""
         return {k: sections[k] for k in keys if sections.get(k) not in (None, "", [], {})}
 
-    def put(key: str, data: dict[str, Any], verdict: str | None = None, forced: bool = False) -> None:
+    def put(key: str, data: dict[str, Any], verdict: str | None = None, forced: bool = False,
+            data_limited: bool = False) -> None:
         facts[key] = {"data": {k: v for k, v in data.items() if v not in (None, "", [], {})},
-                      "verdict": verdict, "forced": forced}
+                      "verdict": verdict, "forced": forced, "data_limited": data_limited}
 
     put("visibility", {**vis, "scenarios": scen},
         vis.get("verdict") if vis.get("known") else None, forced=bool(vis.get("known")))
@@ -332,9 +364,18 @@ def factor_facts(a: dict[str, Any], *, agent: bool = False) -> dict[str, Any]:
     # No alternatives near the price in the live data: buyers at this level have
     # little choice, so competition isn't what's holding the sale back.
     raw_market = a.get("market") or {}
-    no_rivals = raw_market.get("homes_for_sale_now") is not None and not raw_market.get("within_15pct_of_your_price")
-    put("active_competition", {"market": market, "asking_price": pos.get("asking_price"), "property": prop},
-        rf.WORKING_WELL if no_rivals else None, forced=no_rivals)
+    # The live search didn't run (only Havlo's own few records): too little to
+    # judge, so the factor says so and isn't scored (report_v2_pdf.scores_from_factors).
+    thin = bool(raw_market) and raw_market.get("live_listings_searched") is False
+    no_rivals = (not thin and raw_market.get("homes_for_sale_now") is not None
+                 and not raw_market.get("within_15pct_of_your_price"))
+    if thin:
+        put("active_competition", {"market": market, "asking_price": pos.get("asking_price"), "property": prop,
+                                   "data_note": raw_market.get("live_listings_note")},
+            rf.CHECK_WITH_AGENT, forced=True, data_limited=True)
+    else:
+        put("active_competition", {"market": market, "asking_price": pos.get("asking_price"), "property": prop},
+            rf.WORKING_WELL if no_rivals else None, forced=no_rivals)
     put("buyer_demand", {"market": market, "recorded_sales": pos.get("recorded_sales"), "timing": timing})
     time_problem = timing.get("verdict_hint") == rf.PROBLEM
     put("time_on_market", timing, rf.PROBLEM if time_problem else None, forced=time_problem)
@@ -499,6 +540,8 @@ def normalize_report(
                 "verdict": verdict, "found": found, "why": why, "action": action}
         if verdict == rf.PROBLEM:
             item["severity"] = _severity(w.get("severity")) or 3
+        if entry.get("data_limited"):
+            item["data_limited"] = True
         factors.append(item)
     reconcile_verdicts(factors)
     summary = scrub_place_names(str(raw.get("executive_summary") or ""), snapshot, agent=agent)
@@ -560,6 +603,7 @@ async def write_free_report(
     revealed = {f.get("key") for f in v2_preview(report).get("revealed") or []}
     report = await report_editor.edit_report(report, facts, agent=agent, keys=revealed, snapshot=snapshot)
     _mark_photography_verified(report, photo_review)
+    report["_visibility"] = analysis.get("visibility")  # the preview's visibility finding (visibility_preview)
     report["_sales_given"] = bool(_fmt_sales(sales)) or bool((analysis.get("price_position") or {}).get("sales_known"))
     report["_media_given"] = bool((snapshot.get("media") or {}))
     report["_trusted"] = analysis["trusted"]
@@ -654,7 +698,7 @@ def _summary_prompt(free_report: dict[str, Any], analysis: dict[str, Any], *, ag
         "of two or three sentences with the specific figure, wording or deadline. Each is self-contained: state the "
         "price or wording itself, never \"the price in the pricing line\" or another section's name.",
         "",
-        'Return JSON only: {"executive_summary": "...", "pricing_line": "...", "overall_score": <0-100>, '
+        'Return JSON only: {"executive_summary": "...", "pricing_line": "...", '
         '"top_actions": [{"title": "...", "detail": "..."}, ...]}',
         "", "Tone:", TONE_INSTRUCTION,
     ])
@@ -741,6 +785,8 @@ async def write_paid_report(
                 "found": found, "why": why, "action": action}
         if verdict == rf.PROBLEM:
             item["severity"] = free.get("severity") or 3
+        if entry.get("data_limited"):
+            item["data_limited"] = True  # too little live data to judge: not scored
         factors.append(item)
 
     reconcile_verdicts(factors)
@@ -759,10 +805,9 @@ async def write_paid_report(
     pricing_line = scrub_place_names(str(summary.get("pricing_line") or ""), snapshot, agent=agent)
     if pricing_line:
         paid["pricing_line"] = pricing_line
-    try:
-        paid["overall_score"] = max(0, min(100, int(summary.get("overall_score"))))
-    except (TypeError, ValueError):
-        pass
+    # The Saleability Score stays the one the free preview showed: a customer
+    # who has just paid notices a different number (Dec 2026, 48 then 45).
+    paid["overall_score"] = free_report.get("overall_score", paid.get("overall_score", 50))
     paid["top_actions"] = [
         {"title": scrub_place_names(str(t.get("title") or ""), snapshot, agent=agent),
          "detail": scrub_place_names(str(t.get("detail") or ""), snapshot, agent=agent)}
@@ -791,7 +836,9 @@ def competition_table(intel: dict[str, Any] | None) -> dict[str, Any] | None:
     """The homes for sale now that buyers are comparing with this one, for the
     report's price comparison (from the live market data). None when the
     market search didn't run."""
-    if not isinstance(intel, dict) or not intel:
+    if not isinstance(intel, dict) or not intel or not ra.live_listings_searched(intel):
+        # No live search: the page says it couldn't check the homes for sale,
+        # rather than show Havlo's own few records as the whole market.
         return None
     market = intel.get("market") or {}
     rows = []
@@ -828,31 +875,68 @@ def report_is_v2(report: Any) -> bool:
     return isinstance(report, dict) and (report.get("version") == REPORT_VERSION or bool(report.get("factors")))
 
 
-def v2_preview(report: dict[str, Any]) -> dict[str, Any]:
-    """The free-preview shape for a 20-factor report: the 3 most serious
-    problems revealed in full (by severity, then factor order), the other 17
-    locked as names and subtext. Gaps in the 3 are filled with check-with-agent
-    factors, never strengths."""
+# Never shown free: the answer the report is bought for (the recommended price
+# and the scenarios).
+NEVER_REVEALED = frozenset({"pricing_range"})
+# Shown free only when nothing else fills the three: the seller knows how long
+# it has been, so it reads as a general point (Troy's test, Dec 2026).
+REVEAL_LAST = frozenset({"time_on_market"})
+
+
+def visibility_preview(vis: dict[str, Any] | None, *, agent: bool = False) -> dict[str, str] | None:
+    """The free preview's Property Visibility finding, written in code from the
+    search-step figures: the problem in full (which buyers can't see the home),
+    with the answer (the price to move to, the scenarios, the plan) left for
+    the paid report. None unless the price sits just above a step."""
+    vis = vis or {}
+    if not (vis.get("known") and vis.get("just_above_step") and vis.get("floor_step") and vis.get("price")):
+        return None
+    step, price, gap = (f"£{int(vis[k]):,}" for k in ("floor_step", "price", "gap_to_floor"))
+    home = "this property" if agent else "your home"
+    whose = "This property's" if agent else "Your"
+    return {
+        "headline": f"Buyers searching up to {step} can't see {home} on Rightmove",
+        "found": f"{whose} asking price of {price} is {gap} above {step}. Buyers set a maximum price when they "
+                 f"search Rightmove and Zoopla, and anyone searching up to {step} never sees {home} in their "
+                 "results or their new-listing alerts, however well it suits them.",
+        "why": "Buyers can't book a viewing for a home they never see, so a price just above a common search "
+               "limit quietly cuts out a whole group of them.",
+    }
+
+
+def v2_preview(report: dict[str, Any], *, asking_price: float | None = None, agent: bool = False) -> dict[str, Any]:
+    """The free-preview shape for a 20-factor report: 3 problems revealed (by
+    severity, then factor order), the other 17 locked as names and subtext.
+    Property Visibility leads whenever it's a problem, written in code so the
+    answer stays locked (visibility_preview); the pricing range is never shown
+    free and time on market only as a last resort. Gaps in the 3 are filled
+    with check-with-agent factors, never strengths."""
     factors = [f for f in (report.get("factors") or []) if isinstance(f, dict)]
     order = {s["key"]: s["num"] for s in rf.FACTORS}
     problems = sorted((f for f in factors if f.get("verdict") == rf.PROBLEM),
                       key=lambda f: (-(f.get("severity") or 3), order.get(f.get("key"), 99)))
+    lead = next((f for f in problems if f.get("key") == "visibility"), None)
+    pool = [f for f in problems if f is not lead and f.get("key") not in NEVER_REVEALED]
+    main = [f for f in pool if f.get("key") not in REVEAL_LAST]
     # Show the range of what's wrong, not three takes on the price: one price
     # factor when there are at least two other problems to show, else two.
-    others = sum(f.get("key") not in PRICE_THEME for f in problems)
+    # Visibility (which buyers can't see the home) doesn't count towards it.
+    others = sum(f.get("key") not in PRICE_THEME for f in main)
     price_cap = 1 if others >= 2 else 2
-    picked: list[dict[str, Any]] = []
-    for f in problems:
+    picked: list[dict[str, Any]] = [lead] if lead else []
+    for f in main:
         if len(picked) == 3:
             break
-        if f.get("key") in PRICE_THEME and sum(p.get("key") in PRICE_THEME for p in picked) >= price_cap:
+        if f.get("key") in PRICE_THEME and sum(p.get("key") in PRICE_THEME for p in picked if p is not lead) >= price_cap:
             continue
         picked.append(f)
-    for f in problems:  # top up from the skipped ones if there weren't enough others
+    for f in main + [f for f in pool if f not in main]:  # top up from the skipped ones, then time on market
         if len(picked) < 3 and f not in picked:
             picked.append(f)
     checks = [f for f in factors if f.get("verdict") == rf.CHECK_WITH_AGENT]
     revealed = (picked + checks)[:3]
+    vis_text = visibility_preview(report.get("_visibility") or rf.visibility(asking_price), agent=agent) \
+        if lead else None
     revealed_keys = {f.get("key") for f in revealed}
     tags = {f.get("key"): factor_tag(f) for f in factors}
     locked = [{"num": s["num"], "key": s["key"], "name": s["name"], "subtext": s["locked_subtext"],
@@ -870,7 +954,8 @@ def v2_preview(report: dict[str, Any]) -> dict[str, Any]:
         "locked_count": len(locked),
         "revealed": [{"num": f.get("num"), "key": f.get("key"), "name": f.get("name"),
                       "verdict": f.get("verdict"), "found": f.get("found"), "why": f.get("why", ""),
-                      "tag": tags.get(f.get("key"), "moderate")}
+                      "tag": tags.get(f.get("key"), "moderate"),
+                      **(vis_text if vis_text and f is lead else {})}
                      for f in revealed],
         "locked": locked,
         # The seller pages' "3 critical · 7 moderate · 10 minor" and "11 of 20

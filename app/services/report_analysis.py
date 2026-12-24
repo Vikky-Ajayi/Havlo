@@ -28,6 +28,19 @@ TOUR_EXPECTED_FROM = 750_000
 REDUCTION_STALL_DAYS = 45
 # Still unsold after this long (or 1.5x the local benchmark) is a problem.
 LONG_ON_MARKET_DAYS = 90
+# The homes-for-sale figures come from the live Rightmove search. When it
+# returns nothing, the market data falls back to the few listings Havlo has
+# itself recorded in the postcode district, which is nowhere near the whole
+# market (Dec 2026: "1 home for sale in NN1" where Rightmove had 148 within
+# half a mile). Then the competition can't be judged, so the report says so.
+LISTINGS_NOTE = (
+    "The live search of homes for sale around this property didn't return results this time, so the number of "
+    "competing homes isn't known. Don't describe the competition as quiet, busy, low or high, don't say no homes "
+    "compete, and don't quote any count of homes for sale, new listings, reductions or sales agreed nearby. Say "
+    "plainly that the live competition couldn't be checked, then give the exact check the seller can do in five "
+    "minutes on Rightmove (their postcode, a quarter of a mile, the same bedrooms, 15% either side of their price, "
+    "including sold STC) and what each result would mean for them."
+)
 
 _SQFT = re.compile(r"(\d{1,2}[,.]?\d{3}|\d{3,5})\s*(?:sq\.?\s*ft|sqft|square\s+f(?:ee|oo)t|sq\.?\s*feet)", re.IGNORECASE)
 _SQM = re.compile(r"(\d{2,4}(?:\.\d+)?)\s*(?:sq\.?\s*m\b|sqm\b|square\s+met(?:re|er)s?|m²)", re.IGNORECASE)
@@ -285,6 +298,22 @@ def market_facts(intel: dict[str, Any] | None) -> dict[str, Any]:
     vendor = intel.get("vendor_view") or {}
     sold = intel.get("sold") or {}
     pricing = intel.get("pricing") or {}
+    searched = live_listings_searched(intel)
+    sources = intel.get("sources") if isinstance(intel.get("sources"), dict) else {}
+    licensed = sources.get("nearby") == "propertydata"
+    district = sources.get("district") if isinstance(sources.get("district"), dict) else {}
+    if not searched:
+        # Only the Land Registry sales (a separate source) are worth keeping.
+        market, vendor, pricing = {}, {"sold_since_listed": vendor.get("sold_since_listed"),
+                                       "since_label": vendor.get("since_label")}, {}
+        headline = {}
+    elif licensed:
+        # The licensed data has the homes for sale and their prices, but not
+        # when they were listed, reduced or agreed: leave those out rather
+        # than report them as none.
+        market = {**market, "new_30": None}
+        vendor = {k: vendor.get(k) for k in ("sold_since_listed", "since_label")}
+        headline = {}
 
     def row(r: dict[str, Any]) -> dict[str, Any]:
         return {k: r.get(k) for k in ("price", "bedrooms", "type", "status", "distance") if r.get(k) not in (None, "")}
@@ -292,10 +321,10 @@ def market_facts(intel: dict[str, Any] | None) -> dict[str, Any]:
     return {
         "area": intel.get("area_label"),
         "compared_with": intel.get("basis_label"),
-        "similar_homes_seen": intel.get("comparables"),
+        "similar_homes_seen": intel.get("comparables") if searched else None,
         "homes_for_sale_now": market.get("for_sale"),
         "within_15pct_of_your_price": market.get("alternatives"),
-        "new_listings_last_30_days": len(market.get("new_30") or []),
+        "new_listings_last_30_days": len(market.get("new_30") or []) if searched and not licensed else None,
         "reduced_nearby": vendor.get("reduced_nearby"),
         "agreed_since_you_listed": vendor.get("agreed_since_listed"),
         "sold_since_you_listed": vendor.get("sold_since_listed"),
@@ -313,7 +342,28 @@ def market_facts(intel: dict[str, Any] | None) -> dict[str, Any]:
         "your_price_per_bedroom": pricing.get("price_per_bedroom"),
         "similar_price_per_bedroom": pricing.get("comparable_price_per_bedroom"),
         "competing_listings": [row(r) for r in (market.get("competing") or [])[:6]],
+        # Every home for sale and sold STC in the postcode district (licensed
+        # data), a wider set than the similar homes counted above.
+        "district_for_sale": district.get("for_sale"),
+        "district_sold_stc": district.get("sstc"),
+        "district_covers": (f"every home for sale and sold STC in {district.get('label')}"
+                            if district.get("for_sale") is not None and district.get("label") else None),
+        "live_listings_searched": searched,
+        "live_listings_note": None if searched else LISTINGS_NOTE,
     }
+
+
+def live_listings_searched(intel: dict[str, Any] | None) -> bool:
+    """Whether the homes-for-sale figures came from the live Rightmove search
+    (False when they're only Havlo's own few records). Intel from before
+    sources were recorded counts as searched."""
+    if not isinstance(intel, dict) or not intel:
+        return False
+    sources = intel.get("sources")
+    if not isinstance(sources, dict) or "nearby" not in sources:
+        return True
+    # The live Rightmove search, or the licensed listings data (property_data.py).
+    return sources.get("nearby") in ("rightmove", "propertydata")
 
 
 def analyse(

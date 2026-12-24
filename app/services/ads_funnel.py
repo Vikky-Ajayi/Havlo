@@ -1065,7 +1065,18 @@ async def count_competition(prospect: StaleListingProspect) -> dict[str, Any]:
     query = land_registry.full_postcode(*known) or land_registry.outcode(*known) or ""
     rows, radius, _own = await agent_report._search_nearby(query, lm.rightmove_listing_id(prospect.rightmove_url))
     if not rows:
-        return {"status": "unavailable"}
+        # The live search came back empty: the licensed listings data instead
+        # (property_data.py), already narrowed to the same bedrooms and type.
+        from app.services import property_data
+
+        licensed = await property_data.nearby_for_sale(
+            land_registry.full_postcode(*known), land_registry.outcode(*known),
+            bedrooms=agent_report._bedrooms(prospect.bedrooms or snapshot.get("bedrooms")),
+            property_type=prospect.property_type or snapshot.get("property_type"))
+        if not licensed or not licensed.get("rows"):
+            return {"status": "unavailable"}
+        return {"status": "ready", "count": len(licensed["rows"]), "basis": "similar",
+                "area": agent_report.radius_label(licensed.get("radius")), "source": property_data.SOURCE}
     property_type = prospect.property_type or snapshot.get("property_type") or ""
     similar = [r for r in rows if lm.is_similar(r, prospect.bedrooms, property_type)]
     same_type = [r for r in rows if lm.broad_type(r.get("type") or "") == lm.broad_type(property_type)]

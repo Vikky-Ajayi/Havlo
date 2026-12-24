@@ -148,8 +148,10 @@ export interface StaleProspectAbandonedItem {
   addon_orders?: StaleProspectAddonOrderSummary[];
   /** Where the lead and the sale came from (UTM tags; app/services/attribution.py). */
   came_from?: CameFrom;
-  /** Free promo code or an internal address: never counted as a sale. */
+  /** Free promo code, an internal address or a test lead: never counted as a sale. */
   test_order?: boolean;
+  /** Marked as a test lead in the console: left out of the list and counts. */
+  test_lead?: boolean;
   trustpilot_invited_at?: string | null;
 }
 
@@ -1376,6 +1378,7 @@ export const api = {
     audience?: 'owner' | 'agent';
     awaitingReview?: boolean;
     addonsPaid?: boolean;
+    includeTests?: boolean;
     q?: string;
     country?: 'UK' | 'US';
     limit?: number;
@@ -1383,6 +1386,7 @@ export const api = {
   } = {}) => {
     const queryParams: Record<string, string> = {};
     if (params.includeUnsubscribed !== undefined) queryParams.include_unsubscribed = String(params.includeUnsubscribed);
+    if (params.includeTests) queryParams.include_tests = 'true';
     if (params.stage) queryParams.stage = params.stage;
     if (params.source) queryParams.source = params.source;
     if (params.audience) queryParams.audience = params.audience;
@@ -1396,6 +1400,13 @@ export const api = {
   },
 
   /** "Release now": open a held analyst-review report and email its link. */
+  /** Mark a lead as a test (left out of the figures), or not. */
+  staleProspectsConsoleMarkTestLead: (prospectId: string, test: boolean) =>
+    request<{ prospect_id: string; test_lead: boolean }>(
+      `/stale-listings/prospects-console/prospects/${encodeURIComponent(prospectId)}/test-lead`,
+      { method: 'POST', queryParams: { test: String(test) } },
+    ),
+
   staleProspectsConsoleReleaseReport: (prospectId: string) =>
     request<{ prospect_id: string; released: boolean; report_released_at?: string | null }>(
       `/stale-listings/prospects-console/prospects/${encodeURIComponent(prospectId)}/release-report`,

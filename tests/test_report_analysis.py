@@ -140,7 +140,34 @@ class VerdictAndPreviewTests(unittest.TestCase):
                     "verdict": "problem" if f["key"] in sev else "working_well", "severity": sev.get(f["key"])}
                    for f in rf.FACTORS]
         revealed = [r["key"] for r in rw.v2_preview({"factors": factors})["revealed"]]
-        self.assertEqual(revealed, ["asking_price", "time_on_market", "buyer_objections"])
+        # Never the pricing range (the answer), and time on market only as a last resort.
+        self.assertEqual(revealed, ["asking_price", "buyer_objections", "agent_marketing"])
+
+    def test_preview_leads_with_visibility_and_keeps_the_answer_locked(self):
+        # Troy's test listing (Dec 2026): £232,000, 727 days, just above the £225,000 step.
+        from app.services import report_writer as rw
+        sev = {"asking_price": 5, "visibility": 4, "time_on_market": 4, "pricing_range": 5,
+               "photography": 3, "description": 3}
+        factors = [{"key": f["key"], "num": f["num"], "name": f["name"], "found": "AI text for " + f["key"],
+                    "verdict": "problem" if f["key"] in sev else "working_well", "severity": sev.get(f["key"])}
+                   for f in rf.FACTORS]
+        preview = rw.v2_preview({"factors": factors}, asking_price=232_000)
+        revealed = preview["revealed"]
+        self.assertEqual([r["key"] for r in revealed], ["visibility", "asking_price", "photography"])
+        vis = revealed[0]
+        self.assertEqual(vis["headline"], "Buyers searching up to £225,000 can't see your home on Rightmove")
+        self.assertIn("£7,000 above £225,000", vis["found"])
+        self.assertNotIn("AI text", vis["found"])  # written in code: no recommended price
+        self.assertNotIn("headline", revealed[1])
+        self.assertIn("pricing_range", [f["key"] for f in preview["locked"]])
+        self.assertIn("time_on_market", [f["key"] for f in preview["locked"]])
+
+    def test_visibility_preview_only_just_above_a_step(self):
+        from app.services import report_writer as rw
+        self.assertIsNone(rw.visibility_preview(rf.visibility(225_000)))
+        self.assertIsNone(rw.visibility_preview(rf.visibility(240_000)))
+        agent = rw.visibility_preview(rf.visibility(232_000), agent=True)
+        self.assertIn("this property", agent["headline"])
 
 
 class GuardFigureTests(unittest.TestCase):

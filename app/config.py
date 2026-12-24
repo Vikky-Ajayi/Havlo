@@ -132,6 +132,12 @@ class Settings(BaseSettings):
     # console (e.g. clearing test lookups out of the Follow Up list).
     STALE_PROSPECT_DELETE_CODE: str = "8989"
 
+    # PropertyData API (propertydata.co.uk, licensed listings data from
+    # Rightmove, Zoopla and OnTheMarket): the homes for sale around a property
+    # when the live Rightmove search comes back empty (app/services/property_data.py).
+    # Blank: not used.
+    PROPERTYDATA_API_KEY: str = ""
+
     # ── Groq LLM ─────────────────────────────────────────────────────────
     GROQ_API_KEY: str = ""
 

@@ -865,7 +865,8 @@ def clean_preview(prospect: StaleListingProspect) -> dict[str, Any]:
     report = _safe_json(current_report_json(prospect))
     from app.services import report_writer
     if report_writer.report_is_v2(report):
-        return report_writer.v2_preview(report)
+        return report_writer.v2_preview(report, asking_price=prospect.asking_price,
+                                        agent=getattr(prospect, "audience", None) == "agent")
     if preview and report.get("key_findings"):
         preview["key_issues"] = report["key_findings"][:3]
         preview["recommendations"] = (report.get("action_plan") or [])[:3]

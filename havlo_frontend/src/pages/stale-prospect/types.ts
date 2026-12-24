@@ -37,6 +37,9 @@ export interface PreviewFactor {
   verdict?: 'problem' | 'working_well' | 'check_with_agent';
   found?: string;
   why?: string;
+  /** Property Visibility's one-line problem ("Buyers searching up to
+   * £225,000 can't see your home on Rightmove"), written in code. */
+  headline?: string;
   /** How the seller pages label it (report_writer.factor_tag). */
   tag?: FactorTag;
 }
@@ -172,6 +175,9 @@ export interface ReportFactor {
   why?: string;
   action?: string;
   severity?: number;
+  // Too little live data to judge (the competition, when the live search came
+  // back empty): the factor says so and its area isn't scored.
+  data_limited?: boolean;
   _photo_verified?: boolean;
   // Set once the customer has added their agent's figures and the factor was
   // rewritten from them (FactorFigures.tsx).

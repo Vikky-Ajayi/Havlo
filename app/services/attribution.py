@@ -17,8 +17,9 @@ Three parts:
    utm_json). source_label() turns one into "Meta ads", "Email", "SMS" ...
    for the console.
 
-3. Test orders. is_test_order(): unlocked with the free promo code, or placed
-   from an internal address (TEST_ORDER_EMAILS). The site only tells Meta and
+3. Test orders. is_test_order(): unlocked with the free promo code, placed
+   from an internal address (TEST_ORDER_EMAILS), or marked as a test lead in
+   the console (test_lead_at). The site only tells Meta and
    Tag Manager about a purchase the server says is a real card sale
    (count_as_sale()), so a test can never be counted as one.
 """
@@ -226,10 +227,11 @@ def internal_email(email: str | None) -> bool:
 
 
 def is_test_order(prospect: Any) -> bool:
-    """A test, not a sale: unlocked with the free promo code, or placed from
-    an internal address."""
-    return getattr(prospect, "payment_method", None) == "promo" or internal_email(
-        getattr(prospect, "contact_email", None))
+    """A test, not a sale: unlocked with the free promo code, placed from an
+    internal address, or marked as a test lead in the console."""
+    return (getattr(prospect, "payment_method", None) == "promo"
+            or getattr(prospect, "test_lead_at", None) is not None
+            or internal_email(getattr(prospect, "contact_email", None)))
 
 
 def count_as_sale(prospect: Any) -> bool:
@@ -241,4 +243,5 @@ def count_as_sale(prospect: Any) -> bool:
 
 def order_counts_as_sale(order: Any, prospect: Any) -> bool:
     return (getattr(order, "status", None) == "completed" and getattr(order, "payment_method", None) != "promo"
+            and getattr(prospect, "test_lead_at", None) is None
             and not internal_email(getattr(prospect, "contact_email", None)))

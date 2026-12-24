@@ -755,7 +755,7 @@ def is_fresh(prospect: Any, now: datetime | None = None) -> bool:
     at = prospect.agent_intel_at
     if at.tzinfo is None:  # stored as UTC
         at = at.replace(tzinfo=timezone.utc)
-    searched = (intel.get("sources") or {}).get("nearby") == "rightmove"
+    searched = (intel.get("sources") or {}).get("nearby") in ("rightmove", "propertydata")
     return now - at < (INTEL_MAX_AGE if searched else INTEL_RETRY_AGE)
 
 
@@ -977,10 +977,26 @@ async def gather(prospect: Any) -> dict[str, Any]:
             return {}
 
     # The listing page and the search around it don't depend on each other
-    # (the search goes by the postcode we hold), so they run together.
+    # (the search goes by the postcode we hold), so they run together, with
+    # the licensed listings data (property_data.py) alongside in case the
+    # Rightmove search comes back empty, as it does from the server.
     query = land_registry.full_postcode(*known) or land_registry.outcode(*known) or ""
+    licensed: dict[str, Any] | None = None
     if query:
-        live, (nearby, radius, own_row) = await asyncio.gather(read_listing(), _search_nearby(query, own_id))
+        from app.services import property_data
+
+        async def licensed_listings() -> dict[str, Any] | None:
+            try:
+                return await asyncio.wait_for(property_data.nearby_for_sale(
+                    land_registry.full_postcode(*known), land_registry.outcode(*known),
+                    bedrooms=_bedrooms(prospect.bedrooms or snapshot.get("bedrooms")),
+                    property_type=prospect.property_type or snapshot.get("property_type")), 40)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Agent report: licensed listings data failed for %s: %s", prospect.id, exc)
+                return None
+
+        live, (nearby, radius, own_row), licensed = await asyncio.gather(
+            read_listing(), _search_nearby(query, own_id), licensed_listings())
     else:
         live = await read_listing()
         nearby, radius, own_row = await _search_nearby(
@@ -989,6 +1005,12 @@ async def gather(prospect: Any) -> dict[str, Any]:
     outcode = land_registry.outcode(live.get("postcode"), *known)
     if nearby:
         sources["nearby"] = "rightmove"
+    if licensed and licensed.get("rows") and len(nearby) <= lm.NEARBY_MIN_LISTINGS:
+        nearby, radius = licensed["rows"], licensed.get("radius")
+        sources["nearby"] = "propertydata"
+        sources["nearby_area"] = radius_label(radius)
+    if licensed and licensed.get("district"):
+        sources["district"] = {**licensed["district"], "label": licensed.get("district_label")}
     if len(nearby) <= lm.NEARBY_MIN_LISTINGS and outcode:
         extra = await _recorded_nearby(prospect, outcode, {own_id, *(r["id"] for r in nearby)})
         if extra:
@@ -1075,6 +1097,13 @@ async def gather(prospect: Any) -> dict[str, Any]:
             logger.warning("Agent report: portfolio unavailable for %s: %s", prospect.id, exc)
     return {"subject": subject, "nearby": nearby, "sales": sales, "report": report, "portfolio": portfolio,
             "radius": radius, "today": today, "comparables": comparables, "sources": sources}
+
+
+def _bedrooms(value: Any) -> int | None:
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 async def build_intel(prospect: Any) -> dict[str, Any]:

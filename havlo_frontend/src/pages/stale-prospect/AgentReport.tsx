@@ -10,6 +10,8 @@ import {
   SoldPricesList,
   splitIntoThree,
   scoresFromFactors,
+  unscoredAreas,
+  UnscoredBar,
 } from './reportParts';
 import {
   formatGbp,
@@ -666,7 +668,8 @@ export const AgentFullReport = ({
                 <div className="slw-factor-summary-bars">
                   {Object.entries(SCORE_LABELS).map(([key, label]) => {
                     const v = scoresFromFactors(v2Factors)[key];
-                    return v != null ? <ScoreBar key={key} label={label} value={v} /> : null;
+                    if (v != null) return <ScoreBar key={key} label={label} value={v} />;
+                    return unscoredAreas(v2Factors).includes(key) ? <UnscoredBar key={key} label={label} /> : null;
                   })}
                 </div>
               </>

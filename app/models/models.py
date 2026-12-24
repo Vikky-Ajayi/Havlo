@@ -682,6 +682,10 @@ class StaleListingProspect(Base):
     # When their Trustpilot review invitation was requested (promo-code
     # customers only, app/services/trustpilot_invites.py).
     trustpilot_invited_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Marked as a test in the console (e.g. the ads agency's own test runs):
+    # left out of the Follow Up figures and treated as a test order everywhere
+    # (attribution.is_test_order).
+    test_lead_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     # Meta tracking (app/services/meta_capi.py): the visitor's cookie consent
     # and click IDs (fbp, fbc, IP, user agent), kept for the Purchase the
     # server sends once SumUp confirms; and when that Purchase went.
